@@ -1,0 +1,624 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { Plus, Search, Trash2, Edit2, Package, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { storage, type MenuItem, type Ingredient } from "@/lib/storage";
+import { formatDateTime } from "@/lib/format";
+import { statusBadgeColor } from "@/lib/availability";
+
+// ─────────────────────────────────────────────────────────────
+// Hook: Live Countdown + auto-flip to Available at zero
+// ─────────────────────────────────────────────────────────────
+function useDelayedCountdown(
+  status: string,
+  prepMinutes: number | undefined,
+  lastChange: string | undefined,
+  onExpire?: () => void
+) {
+  const [timeLeft, setTimeLeft] = useState("");
+  const expiredRef = useRef(false);
+  const onExpireRef = useRef(onExpire);
+
+  useEffect(() => {
+    onExpireRef.current = onExpire;
+  }, [onExpire]);
+
+  useEffect(() => {
+    expiredRef.current = false;
+
+    if (status !== "delayed" || !prepMinutes || !lastChange) {
+      const t = setTimeout(() => setTimeLeft(""), 0);
+      return () => clearTimeout(t);
+    }
+
+    const targetTime = new Date(lastChange).getTime() + prepMinutes * 60000;
+
+    const update = () => {
+      const leftMs = Math.max(0, targetTime - Date.now());
+      if (leftMs <= 0) {
+        setTimeLeft("Ready");
+        // Auto-flip to available once, deferred to avoid setState-in-effect warning
+        if (!expiredRef.current) {
+          expiredRef.current = true;
+          setTimeout(() => onExpireRef.current?.(), 0);
+        }
+      } else {
+        const m = Math.floor(leftMs / 60000);
+        const s = Math.floor((leftMs % 60000) / 1000);
+        setTimeLeft(`${m}:${s.toString().padStart(2, "0")}`);
+      }
+    };
+
+    // Defer first tick to next frame so we never setState synchronously in the effect
+    const initialTimer = setTimeout(update, 0);
+    const interval = setInterval(update, 1000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [status, prepMinutes, lastChange]);
+
+  return timeLeft;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Types
+// ─────────────────────────────────────────────────────────────
+interface ExtendedMenuItem extends MenuItem {
+  status: "available" | "delayed" | "unavailable";
+}
+
+// ─────────────────────────────────────────────────────────────
+// Delay Input: local state, commits only on Enter/blur
+// (fixes the "stuck on 30 / resets while typing" bug)
+// ─────────────────────────────────────────────────────────────
+function DelayInput({
+  value,
+  onCommit,
+}: {
+  value?: number;
+  onCommit: (minutes: number) => void;
+}) {
+  const [draft, setDraft] = useState(value != null ? value.toString() : "");
+
+  // Keep draft in sync if the value changes externally
+  useEffect(() => {
+    const t = setTimeout(() => setDraft(value != null ? value.toString() : ""), 0);
+    return () => clearTimeout(t);
+  }, [value]);
+
+  const commit = () => {
+    const minutes = parseInt(draft, 10);
+    if (!isNaN(minutes) && minutes > 0) {
+      if (minutes !== value) onCommit(minutes);
+    } else {
+      // Invalid → revert to last good value
+      setDraft(value != null ? value.toString() : "");
+    }
+  };
+
+  return (
+    <input
+      type="number"
+      min="1"
+      placeholder="Min"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className="w-16 text-xs bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-center text-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-500 placeholder-zinc-600"
+    />
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Component: Single Menu Item Card
+// ─────────────────────────────────────────────────────────────
+function MenuItemCard({
+  item,
+  onEdit,
+  onDelete,
+  onUpdateStatus,
+}: {
+  item: ExtendedMenuItem;
+  onEdit: (item: ExtendedMenuItem) => void;
+  onDelete: (id: number) => void;
+  onUpdateStatus: (
+    id: number,
+    status: "available" | "delayed" | "unavailable",
+    prepTime?: number
+  ) => void;
+}) {
+  // When countdown hits zero → auto-flip to available (persisted to storage)
+  const handleExpire = () => onUpdateStatus(item.id, "available", undefined);
+
+  const countdown = useDelayedCountdown(
+    item.status,
+    item.prep_time_minutes,
+    item.last_status_change,
+    handleExpire
+  );
+
+  const isReadyFlash = item.status === "delayed" && countdown === "Ready";
+
+  return (
+    <Card className="bg-zinc-900 border-zinc-800 transition-colors group">
+      <CardContent className="p-4 flex items-start justify-between">
+        <div className="flex gap-4">
+          <div
+            className={`w-16 h-16 rounded-lg flex items-center justify-center text-3xl flex-shrink-0 ${
+              item.status === "unavailable" ? "bg-zinc-800 opacity-50" : "bg-zinc-800"
+            }`}
+          >
+            {item.image}
+          </div>
+          <div>
+            <h3 className="font-semibold text-white group-hover:text-emerald-400 transition-colors">
+              {item.name}
+            </h3>
+            <p className="text-sm text-zinc-500 mt-1">{item.category}</p>
+            <p className="text-lg font-bold text-emerald-400 mt-2">
+              ${item.price.toFixed(2)}
+            </p>
+
+            {item.status === "delayed" && (
+              <p
+                className={`text-xs mt-1 flex items-center gap-1 font-mono font-bold ${
+                  isReadyFlash
+                    ? "text-emerald-400"
+                    : "text-amber-400 animate-pulse"
+                }`}
+              >
+                {isReadyFlash ? "✓ Ready" : `⏱️ ${countdown || "Calculating..."}`}
+              </p>
+            )}
+
+            {item.recipe && item.recipe.length > 0 && (
+              <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
+                <Package className="w-3 h-3" /> Recipe mapped ({item.recipe.length})
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onEdit(item)}
+              className="text-zinc-500 hover:text-white hover:bg-zinc-800 h-8 w-8"
+            >
+              <Edit2 className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onDelete(item.id)}
+              className="text-zinc-500 hover:text-red-400 hover:bg-red-500/10 h-8 w-8"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
+
+          <div className="flex flex-col items-end gap-1">
+            <select
+              value={item.status ?? "available"}
+              onChange={(e) => {
+                const newStatus = e.target.value as "available" | "delayed" | "unavailable";
+                const prepTime =
+                  newStatus === "delayed" ? item.prep_time_minutes || 30 : undefined;
+                onUpdateStatus(item.id, newStatus, prepTime);
+              }}
+              className={`text-xs font-semibold border rounded-full px-3 py-1 cursor-pointer outline-none ${statusBadgeColor(
+                item.status ?? "available"
+              )}`}
+            >
+              <option value="available">Available</option>
+              <option value="delayed">Delayed</option>
+              <option value="unavailable">86&apos;d</option>
+            </select>
+
+            {(item.status ?? "available") === "delayed" && (
+              <div className="flex items-center gap-1">
+                <DelayInput
+                  value={item.prep_time_minutes}
+                  onCommit={(minutes) => onUpdateStatus(item.id, "delayed", minutes)}
+                />
+                <span className="text-[10px] text-zinc-500">min</span>
+              </div>
+            )}
+
+            {item.status === "unavailable" && item.last_status_change && (
+              <p className="text-[10px] text-zinc-500 text-right leading-tight">
+                Sold out
+                <br />
+                {formatDateTime(item.last_status_change)}
+              </p>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Component: Main Menu Management Page
+// ─────────────────────────────────────────────────────────────
+export default function MenuManagement() {
+  const [menuItems, setMenuItems] = useState<ExtendedMenuItem[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<ExtendedMenuItem | null>(null);
+
+  const [formName, setFormName] = useState("");
+  const [formCategory, setFormCategory] = useState("Mains");
+  const [formPrice, setFormPrice] = useState("");
+  const [formImage, setFormImage] = useState("🍔");
+  const [trackInventory, setTrackInventory] = useState(false);
+  const [recipe, setRecipe] = useState<{ ingredient_id: string; quantity: number }[]>([]);
+  const [selectedIngId, setSelectedIngId] = useState("");
+  const [selectedIngQty, setSelectedIngQty] = useState("");
+
+  const categories = ["All", "Mains", "Sides", "Drinks", "Desserts", "Starters"];
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const items = storage.getMenuItems().map((item) => ({
+        ...item,
+        status: item.status ?? "available",
+      }));
+      setMenuItems(items);
+      setIngredients(storage.getIngredients());
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const filteredItems = menuItems.filter((item) => {
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = activeCategory === "All" || item.category === activeCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const openModal = (item?: ExtendedMenuItem) => {
+    if (item) {
+      setEditingItem(item);
+      setFormName(item.name);
+      setFormCategory(item.category);
+      setFormPrice(item.price.toString());
+      setFormImage(item.image);
+      const hasRecipe = !!(item.recipe && item.recipe.length > 0);
+      setTrackInventory(hasRecipe);
+      setRecipe(hasRecipe ? item.recipe! : []);
+    } else {
+      setEditingItem(null);
+      setFormName("");
+      setFormCategory("Mains");
+      setFormPrice("");
+      setFormImage("🍔");
+      setTrackInventory(false);
+      setRecipe([]);
+    }
+    setSelectedIngId("");
+    setSelectedIngQty("");
+    setIsModalOpen(true);
+  };
+
+  const addRecipeItem = () => {
+    if (!selectedIngId || !selectedIngQty) return;
+    const qty = parseFloat(selectedIngQty);
+    if (isNaN(qty) || qty <= 0) return;
+    if (recipe.some((r) => r.ingredient_id === selectedIngId)) {
+      alert("Ingredient already added to recipe.");
+      return;
+    }
+    setRecipe([...recipe, { ingredient_id: selectedIngId, quantity: qty }]);
+    setSelectedIngId("");
+    setSelectedIngQty("");
+  };
+
+  const removeRecipeItem = (ingId: string) => {
+    setRecipe(recipe.filter((r) => r.ingredient_id !== ingId));
+  };
+
+  const updateStatus = (
+    id: number,
+    status: "available" | "delayed" | "unavailable",
+    prepTime?: number
+  ) => {
+    storage.setMenuItemStatus(id, status, {
+      channel: "manager",
+      prep_time_minutes: prepTime,
+    });
+    setMenuItems(
+      menuItems.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status,
+              prep_time_minutes: status === "delayed" ? prepTime : undefined,
+              last_status_change: new Date().toISOString(),
+            }
+          : item
+      )
+    );
+  };
+
+  const handleSave = () => {
+    if (!formName || !formPrice) return;
+    const itemData = {
+      name: formName,
+      category: formCategory,
+      price: parseFloat(formPrice),
+      image: formImage,
+      recipe: trackInventory ? recipe : undefined,
+    };
+    if (editingItem) {
+      storage.updateMenuItem(editingItem.id, itemData);
+    } else {
+      storage.saveMenuItem(itemData);
+    }
+    const updated = storage
+      .getMenuItems()
+      .map((item) => ({ ...item, status: item.status ?? "available" }));
+    setMenuItems(updated);
+    setIsModalOpen(false);
+  };
+
+  const handleDelete = (id: number) => {
+    if (window.confirm("Delete this menu item?")) {
+      storage.deleteMenuItem(id);
+      setMenuItems(menuItems.filter((item) => item.id !== id));
+    }
+  };
+
+  const getIngName = (id: string) => ingredients.find((i) => i.id === id)?.name || "Unknown";
+  const getIngUnit = (id: string) => ingredients.find((i) => i.id === id)?.unit || "unit";
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-8 font-sans">
+      <div className="max-w-6xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-white">Menu Management</h1>
+            <p className="text-zinc-400 mt-1">
+              Manage items, prices, availability, and recipes.
+            </p>
+          </div>
+          <Button
+            onClick={() => openModal()}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+          >
+            <Plus className="w-4 h-4" /> Add New Item
+          </Button>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+            <Input
+              placeholder="Search menu items..."
+              className="pl-10 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-500 focus-visible:ring-emerald-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            {categories.map((category) => (
+              <Button
+                key={category}
+                variant="outline"
+                onClick={() => setActiveCategory(category)}
+                className={`${
+                  activeCategory === category
+                    ? "bg-emerald-600 border-emerald-600 text-white"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                }`}
+              >
+                {category}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Menu Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredItems.map((item) => (
+            <MenuItemCard
+              key={item.id}
+              item={item}
+              onEdit={openModal}
+              onDelete={handleDelete}
+              onUpdateStatus={updateStatus}
+            />
+          ))}
+        </div>
+
+        {filteredItems.length === 0 && (
+          <div className="text-center py-12 text-zinc-500">
+            No menu items found. Try adjusting your search or filters.
+          </div>
+        )}
+      </div>
+
+      {/* Add/Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-bold text-white">
+              {editingItem ? "Edit Item" : "Add New Item"}
+            </h2>
+
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Name</label>
+              <Input
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className="bg-zinc-950 border-zinc-800 text-white"
+                placeholder="e.g., Wagyu Burger"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs text-zinc-400 block mb-1">Category</label>
+                <select
+                  value={formCategory}
+                  onChange={(e) => setFormCategory(e.target.value)}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white"
+                >
+                  {categories
+                    .filter((c) => c !== "All")
+                    .map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-zinc-400 block mb-1">Price ($)</label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={formPrice}
+                  onChange={(e) => setFormPrice(e.target.value)}
+                  className="bg-zinc-950 border-zinc-800 text-white"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">Icon (Emoji)</label>
+              <Input
+                value={formImage}
+                onChange={(e) => setFormImage(e.target.value)}
+                className="bg-zinc-950 border-zinc-800 text-white text-center text-2xl"
+                placeholder="🍔"
+              />
+            </div>
+
+            {/* Recipe Mapping */}
+            <div className="pt-4 border-t border-zinc-800">
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-sm font-medium text-white flex items-center gap-2">
+                  <Package className="w-4 h-4 text-emerald-400" />
+                  Track Inventory (Recipe Mapping)
+                </label>
+                <button
+                  onClick={() => setTrackInventory(!trackInventory)}
+                  className={`w-10 h-6 rounded-full transition-colors relative ${
+                    trackInventory ? "bg-emerald-600" : "bg-zinc-700"
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${
+                      trackInventory ? "left-5" : "left-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {trackInventory && (
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <select
+                      value={selectedIngId}
+                      onChange={(e) => setSelectedIngId(e.target.value)}
+                      className="flex-1 bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white"
+                    >
+                      <option value="">Select Ingredient...</option>
+                      {ingredients
+                        .filter((ing) => !recipe.some((r) => r.ingredient_id === ing.id))
+                        .map((ing) => (
+                          <option key={ing.id} value={ing.id}>
+                            {ing.name} ({ing.unit})
+                          </option>
+                        ))}
+                    </select>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="Qty"
+                      value={selectedIngQty}
+                      onChange={(e) => setSelectedIngQty(e.target.value)}
+                      className="w-24 bg-zinc-950 border-zinc-800 text-white"
+                    />
+                    <Button
+                      onClick={addRecipeItem}
+                      size="icon"
+                      className="bg-emerald-600 hover:bg-emerald-700"
+                      disabled={!selectedIngId || !selectedIngQty}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+
+                  {recipe.length > 0 ? (
+                    <div className="bg-zinc-950 rounded-lg border border-zinc-800 p-3 space-y-2 max-h-40 overflow-y-auto">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-xs text-zinc-500">
+                          Recipe ({recipe.length} ingredients):
+                        </p>
+                        <p className="text-[10px] text-emerald-400">✓ Can add more below</p>
+                      </div>
+                      {recipe.map((r, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-sm">
+                          <span className="text-zinc-300">
+                            {getIngName(r.ingredient_id)}:{" "}
+                            <span className="text-white font-medium">
+                              {r.quantity} {getIngUnit(r.ingredient_id)}
+                            </span>
+                          </span>
+                          <button
+                            onClick={() => removeRecipeItem(r.ingredient_id)}
+                            className="text-red-400 hover:text-red-300"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-500 italic">
+                      No ingredients added yet. Select an ingredient, enter quantity, and click +
+                      to add.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3 pt-4 border-t border-zinc-800">
+              <Button
+                variant="outline"
+                onClick={() => setIsModalOpen(false)}
+                className="flex-1 border-zinc-700 text-zinc-300"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSave}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                Save Item
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
