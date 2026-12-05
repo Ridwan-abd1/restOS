@@ -395,9 +395,7 @@ function DeliveryBody() {
             {error && (
               <div className="rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300">
                 {error}
-                {/relation|does not exist|schema cache/i.test(error) && (
-                  <p className="mt-1 text-red-200/80">The delivery tables are missing. Run supabase/delivery.sql in the Supabase SQL Editor.</p>
-                )}
+                {/relation|does not exist|schema cache/i.test(error) }
               </div>
             )}
             {notice && (
