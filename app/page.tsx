@@ -1,164 +1,149 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { TrendingUp, DollarSign, ShoppingBag, Package, AlertTriangle, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Utensils, ArrowRight, Star, Clock, MapPin, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { storage } from "@/lib/storage";
+import { storage, type MenuItem } from "@/lib/storage";
 import { formatMoney } from "@/lib/format";
-import { useMounted } from "@/lib/use-mounted"; // <-- Added to prevent hydration mismatch
 
-export default function DashboardPage() {
-  const mounted = useMounted(); // <-- Tells us when it's safe to use localStorage-dependent formatting
-
-  const [stats, setStats] = useState({
-    totalRevenue: 0,
-    totalSpending: 0,
-    profit: 0,
-    orderCount: 0,
-    lowStockCount: 0,
-  });
+export default function LandingPage() {
+  const router = useRouter();
+  const [featuredItems, setFeaturedItems] = useState<MenuItem[]>([]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      const orders = storage.getOrders();
-      const purchases = storage.getPurchases();
-      const ingredients = storage.getIngredients();
-
-      const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
-      const totalSpending = purchases.reduce((sum, p) => sum + p.total_cost, 0);
-      const profit = totalRevenue - totalSpending;
-      const lowStockCount = ingredients.filter(i => i.current_stock <= i.reorder_threshold).length;
-
-      setStats({
-        totalRevenue,
-        totalSpending,
-        profit,
-        orderCount: orders.length,
-        lowStockCount,
-      });
+      const items = storage.getMenuItems();
+      setFeaturedItems(items.filter((i) => i.status === "available").slice(0, 6));
     }, 0);
-
     return () => clearTimeout(timer);
   }, []);
 
-  // Safe formatter: matches server default ("RWF 0") until client mounts
-  const safeFormat = (val: number) => (mounted ? formatMoney(val) : "RWF 0");
-
-    type GlowColor = "emerald" | "amber" | "red" | "blue";
-    
-  const statCards: { title: string; value: string; icon: LucideIcon; glow: GlowColor; trend: string }[] = [
-    {
-      title: "Total Revenue",
-      value: safeFormat(stats.totalRevenue),
-      icon: DollarSign,
-      glow: "emerald",
-      trend: "+12.5%",
-    },
-    {
-      title: "Total Spending",
-      value: safeFormat(stats.totalSpending),
-      icon: Package,
-      glow: "amber",
-      trend: "+8.2%",
-    },
-    {
-      title: "Net Profit",
-      value: safeFormat(stats.profit),
-      icon: TrendingUp,
-      glow: stats.profit >= 0 ? "emerald" : "red", // <-- FIXED: removed 'as const'
-      trend: stats.profit >= 0 ? "+15.3%" : "-5.1%",
-    },
-    {
-      title: "Orders",
-      value: stats.orderCount.toString(),
-      icon: ShoppingBag,
-      glow: "blue",
-      trend: "+23",
-    },
-  ];
+  const startOrder = () => {
+  router.push("/order-online");
+  };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      {/* ── Hero Section ── */}
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-zinc-950 to-zinc-950 pointer-events-none" />
         
-        {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-          <p className="text-zinc-400 mt-1">Real-time overview of your restaurant performance</p>
+        <div className="relative max-w-4xl mx-auto px-6 pt-20 pb-16 text-center">
+          <div className="w-20 h-20 mx-auto bg-emerald-500/10 rounded-2xl flex items-center justify-center border border-emerald-500/20 mb-6">
+            <Utensils className="w-10 h-10 text-emerald-400" />
+          </div>
+
+          <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight mb-4">
+            Resto <span className="text-emerald-400">OS</span>
+          </h1>
+          <p className="text-xl text-zinc-400 max-w-2xl mx-auto mb-2">
+            Authentic flavors, served fresh. Order from your table in seconds.
+          </p>
+          <p className="text-sm text-zinc-500 mb-8">
+            Kigali • Open Daily 10:00 AM – 10:00 PM
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Button
+              onClick={startOrder}
+              className="h-14 px-8 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-bold shadow-lg shadow-emerald-900/50 transition-all hover:scale-[1.03]"
+            >
+              Order Now
+              <ArrowRight className="w-5 h-5 ml-2" />
+            </Button>
+            <Button
+               onClick={() => router.push("/order-online")}
+              variant="outline"
+              className="h-14 px-8 border-zinc-700 text-zinc-200 hover:bg-zinc-900 text-lg font-semibold"
+            >
+              Browse Menu
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Info Strip ── */}
+      <div className="border-y border-zinc-800 bg-zinc-900/50">
+        <div className="max-w-4xl mx-auto px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+          <div className="flex items-center justify-center gap-2 text-sm text-zinc-300">
+            <Clock className="w-4 h-4 text-emerald-400" />
+            <span>Ready in 15–20 min</span>
+          </div>
+          <div className="flex items-center justify-center gap-2 text-sm text-zinc-300">
+            <Star className="w-4 h-4 text-emerald-400" />
+            <span>Fresh ingredients daily</span>
+          </div>
+          <div className="flex items-center justify-center gap-2 text-sm text-zinc-300">
+            <MapPin className="w-4 h-4 text-emerald-400" />
+            <span>Dine-in & Takeaway</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Featured Menu ── */}
+      <div className="max-w-5xl mx-auto px-6 py-14">
+        <div className="text-center mb-10">
+          <h2 className="text-3xl font-bold text-white mb-2">Popular Dishes</h2>
+          <p className="text-zinc-400">A taste of whatSs waiting for you</p>
         </div>
 
-        {/* Stat Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {statCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Card key={card.title} className={`bg-zinc-900 border-zinc-800 ${card.glow === "red" && stats.lowStockCount > 0 ? "border-red-500/50" : ""}`}>
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <p className="text-sm text-zinc-400 mb-1">{card.title}</p>
-                      <p className="text-2xl font-bold text-white">{card.value}</p>
-                      <div className="flex items-center gap-1 mt-2">
-                        <TrendingUp className="w-3 h-3 text-emerald-400" />
-                        <span className="text-xs text-emerald-400">{card.trend}</span>
-                      </div>
-                    </div>
-                    <div className={`p-3 rounded-lg bg-${card.glow}-500/10`}>
-                      <Icon className={`w-6 h-6 text-${card.glow}-400`} />
-                    </div>
+        {featuredItems.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredItems.map((item) => (
+              <Card
+                key={item.id}
+                onClick={startOrder}
+                className="bg-zinc-900 border-zinc-800 hover:border-emerald-500/50 transition-all cursor-pointer group"
+              >
+                <CardContent className="p-5 flex gap-4">
+                  <div className="w-16 h-16 bg-zinc-800 rounded-xl flex items-center justify-center text-3xl flex-shrink-0 group-hover:scale-110 transition-transform">
+                    {item.image}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-white truncate">{item.name}</h3>
+                    <p className="text-xs text-zinc-500 mt-0.5">{item.category}</p>
+                    <p className="text-emerald-400 font-bold mt-2">{formatMoney(item.price)}</p>
                   </div>
                 </CardContent>
-                </Card>
-            );
-          })}
-        </div>
-
-        {/* Alerts Section */}
-        {stats.lowStockCount > 0 && (
-          <Card className="bg-zinc-900 border-zinc-800 border-2 border-amber-500/30">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-400" />
-                <div>
-                  <p className="font-semibold text-white">Low Stock Alert</p>
-                  <p className="text-sm text-zinc-400">
-                    {stats.lowStockCount} {stats.lowStockCount === 1 ? "ingredient" : "ingredients"} below reorder threshold
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 text-zinc-500">
+            <p>Menu is being prepared. Check back soon!</p>
+          </div>
         )}
 
-        {/* Quick Actions */}
-        <Card className="bg-zinc-900 border-zinc-800">
-          <CardContent className="p-6">
-            <h3 className="text-lg font-semibold text-white mb-1">Quick Actions</h3>
-            <p className="text-sm text-zinc-400 mb-4">Common tasks</p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {[
-                { label: "New Order", href: "/pos", icon: ShoppingBag },
-                { label: "View Menu", href: "/menu", icon: Package },
-                { label: "Check Inventory", href: "/ingredients", icon: AlertTriangle },
-                { label: "Analytics", href: "/analytics", icon: TrendingUp },
-              ].map((action) => {
-                const Icon = action.icon;
-                return (
-                  <a
-                    key={action.label}
-                    href={action.href}
-                    className="bg-zinc-950 border border-zinc-800 hover:bg-zinc-800 rounded-lg p-4 flex flex-col items-center gap-2 text-center transition-colors"
-                  >
-                    <Icon className="w-5 h-5 text-emerald-400" />
-                    <span className="text-sm text-white">{action.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
+        <div className="text-center mt-10">
+          <Button
+            onClick={startOrder}
+            variant="outline"
+            className="border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10 h-12 px-8"
+          >
+            View Full Menu
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        </div>
       </div>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-zinc-800 py-10">
+        <div className="max-w-4xl mx-auto px-6 text-center space-y-3">
+          <div className="flex items-center justify-center gap-2 text-zinc-400">
+            <Phone className="w-4 h-4" />
+            <span className="text-sm">+250 788 000 000</span>
+          </div>
+          <div className="flex items-center justify-center gap-2 text-zinc-400">
+            <MapPin className="w-4 h-4" />
+            <span className="text-sm">KN 4 Ave, Kigali, Rwanda</span>
+          </div>
+          <p className="text-xs text-zinc-600 pt-4">
+            © {new Date().getFullYear()} Resto OS. All rights reserved.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

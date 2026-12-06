@@ -57,11 +57,10 @@ const groups: NavGroup[] = [
     ],
   },
   {
-    label: "Insights",
+    label: "Intelligence",
     icon: TrendingUp,
     items: [
-      { href: "/profitability", label: "Profitability", icon: TrendingUp },
-      { href: "/analytics", label: "Analytics", icon: TrendingDown },
+      { href: "/intelligence", label: "Intelligence Hub", icon: TrendingUp },
     ],
   },
 ];

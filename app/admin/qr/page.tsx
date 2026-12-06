@@ -73,7 +73,7 @@ export default function QRAdminPage() {
         {/* QR Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {tables.map((table) => {
-            const url = `${baseUrl}/order/${table}`;
+            const url = `${baseUrl}/welcome/${table}`;
             // Using a free QR API — zero dependencies, works instantly
             const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}&bgcolor=18181b&color=ffffff`;
             return (

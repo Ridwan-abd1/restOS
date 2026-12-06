@@ -70,7 +70,7 @@ export interface Order {
   status: "new" | "cooking" | "ready" | "out_for_delivery" | "delivered";
   type: "dine-in" | "takeaway" | "delivery" | `table-${string}`;
   total: number;
-  payment_method?: "cash" | "card";
+  payment_method?: "cash" | "card" | "momo" | "airtel";
   staff_name?: string;
   customer_name?: string;
   customer_phone?: string;
