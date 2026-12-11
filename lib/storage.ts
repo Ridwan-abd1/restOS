@@ -80,11 +80,14 @@ export interface Order {
   delivery_status?: "preparing" | "out_for_delivery" | "delivered";
   created_at: string;
   delivered_at?: string;
+  delivery_pin?: string;
 }
 
 export interface MenuItem {
   id: number;
   name: string;
+  name_ar?: string;
+  description_ar?: string;
   category: string;
   price: number;
   image: string;
@@ -110,14 +113,14 @@ const round4 = (n: number): number => Math.round(n * 10000) / 10000;
 
 // Default menu items (seeded on first load). Prices are in RWF.
 export const defaultMenuItems: MenuItem[] = [
-  { id: 1, name: "Wagyu Beef Burger", category: "Mains", price: 18000, image: "🍔" },
-  { id: 2, name: "Truffle Fries", category: "Sides", price: 8500, image: "🍟" },
-  { id: 3, name: "Spicy Tuna Roll", category: "Mains", price: 14000, image: "🍣" },
-  { id: 4, name: "Matcha Latte", category: "Drinks", price: 6000, image: "🍵" },
-  { id: 5, name: "Chocolate Lava Cake", category: "Desserts", price: 9000, image: "🍰" },
-  { id: 6, name: "Caesar Salad", category: "Starters", price: 12000, image: "🥗" },
-  { id: 7, name: "Margherita Pizza", category: "Mains", price: 16000, image: "🍕" },
-  { id: 8, name: "Coca Cola", category: "Drinks", price: 3500, image: "🥤" },
+  { id: 1, name: "Wagyu Beef Burger", category: "Mains", price: 18000, image: "ðŸ”" },
+  { id: 2, name: "Truffle Fries", category: "Sides", price: 8500, image: "ðŸŸ" },
+  { id: 3, name: "Spicy Tuna Roll", category: "Mains", price: 14000, image: "ðŸ£" },
+  { id: 4, name: "Matcha Latte", category: "Drinks", price: 6000, image: "ðŸµ" },
+  { id: 5, name: "Chocolate Lava Cake", category: "Desserts", price: 9000, image: "ðŸ°" },
+  { id: 6, name: "Caesar Salad", category: "Starters", price: 12000, image: "ðŸ¥—" },
+  { id: 7, name: "Margherita Pizza", category: "Mains", price: 16000, image: "ðŸ•" },
+  { id: 8, name: "Coca Cola", category: "Drinks", price: 3500, image: "ðŸ¥¤" },
 ];
 
 // ---------- Storage helper ----------
@@ -229,8 +232,9 @@ export const storage = {
       ...order,
       id: makeId("ord"),
       order_number: highest + 1,
+      delivery_pin: String(Math.floor(1000 + Math.random() * 9000)),
       created_at: new Date().toISOString(),
-    };
+};
     orders.push(newOrder);
     localStorage.setItem("orders", JSON.stringify(orders));
     return newOrder;

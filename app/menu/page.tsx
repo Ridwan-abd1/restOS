@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { storage, type MenuItem, type Ingredient } from "@/lib/storage";
 import { formatDateTime } from "@/lib/format";
 import { statusBadgeColor } from "@/lib/availability";
+import { PublicLocaleToggle } from "@/components/public-locale-toggle";
 
 // ─────────────────────────────────────────────────────────────
 // Hook: Live Countdown + auto-flip to Available at zero
@@ -67,7 +68,7 @@ function useDelayedCountdown(
 
 // ─────────────────────────────────────────────────────────────
 // Types
-// ─────────────────────────────────────────────────────────────
+// ────────────────────────────────────────────────────────────
 interface ExtendedMenuItem extends MenuItem {
   status: "available" | "delayed" | "unavailable";
 }

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/navbar";
+import AccessGuard from "@/components/access-guard";
+import { DeliveryAlert } from "@/components/delivery-alert";
+import { I18nProvider } from "@/lib/i18n/use-i18n";
+
 
 export const metadata: Metadata = {
   title: "RestoOS - Restaurant Management System",
@@ -14,12 +18,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      {/* Page color + the aurora glow come from globals.css (palette block). */}
-      <body className="min-h-screen flex flex-col font-sans text-foreground antialiased">
+  <html lang="en" dir="ltr" className="dark" suppressHydrationWarning>
+    <body className="min-h-screen flex flex-col font-sans text-foreground antialiased">
+      <I18nProvider>  {/* ← Must be at the top */}
         <Navbar />
-        <main className="flex-1">{children}</main>
-      </body>
-    </html>
+        <DeliveryAlert />
+        <AccessGuard>
+          <main>{children}</main>
+        </AccessGuard>
+      </I18nProvider>
+    </body>
+  </html>
   );
 }

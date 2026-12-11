@@ -196,3 +196,21 @@ export function Heatmap({
     </div>
   );
 }
+export function Banner({ level = "info", title, children }: { level?: "info" | "good" | "bad"; title: string; children?: ReactNode }) {
+  const box: Record<string, string> = {
+    info: "border-sky-400/30 bg-sky-400/10",
+    good: "border-emerald-400/30 bg-emerald-400/10",
+    bad: "border-red-400/30 bg-red-400/10",
+  };
+  const text: Record<string, string> = {
+    info: "text-sky-200",
+    good: "text-emerald-200",
+    bad: "text-red-200",
+  };
+  return (
+    <div className={`rounded-xl border p-4 ${box[level]} ${text[level]}`}>
+      <p className="font-semibold text-white">{title}</p>
+      {children ? <div className="mt-1 text-sm opacity-90">{children}</div> : null}
+    </div>
+  );
+}
