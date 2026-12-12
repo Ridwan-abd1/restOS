@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { storage, type MenuItem } from "@/lib/storage";
 import { formatMoney } from "@/lib/format";
 import { customerUnavailableHint } from "@/lib/availability";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 interface CartItem {
   id: number;
@@ -22,8 +23,15 @@ interface CartItem {
 }
 
 export default function CustomerOrderPage() {
+  const { t } = useI18n();
   const params = useParams();
   const tableId = (params?.tableId as string) || "T1";
+  // Category is a closed enum stored in English; translate for display only.
+  const catLabel = (c: string) => {
+    const k = `menu.cat.${c.toLowerCase()}`;
+    const v = t(k);
+    return v === k ? c : v;
+  };
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -89,7 +97,7 @@ export default function CustomerOrderPage() {
       setIsCartOpen(false);
     } catch (error) {
       console.error("Error:", error);
-      alert("Error placing order");
+      alert(t("table.errorPlacing"));
     } finally {
       setIsSubmitting(false);
     }
@@ -104,24 +112,24 @@ export default function CustomerOrderPage() {
             <CheckCircle2 className="w-12 h-12 text-emerald-400" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-white">Order Placed!</h1>
+            <h1 className="text-3xl font-bold text-white">{t("table.orderPlaced")}</h1>
             <p className="text-zinc-400 mt-2">
-              Your order #{orderConfirmed} is on its way to the kitchen.
+              {t("table.orderOnWay").replace("{order}", String(orderConfirmed))}
             </p>
           </div>
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
             <p className="text-sm text-zinc-400">
-              {orderType === "dine-in" ? "Table" : "Pickup"}
+              {orderType === "dine-in" ? t("table.label") : t("table.pickupLabel")}
             </p>
             <p className="text-2xl font-bold text-white">
-              {orderType === "dine-in" ? tableId : "Takeaway"}
+              {orderType === "dine-in" ? tableId : t("table.takeaway")}
             </p>
           </div>
           <Button
             onClick={() => setOrderConfirmed(null)}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white h-12"
           >
-            Order More
+            {t("table.orderMore")}
           </Button>
         </div>
       </div>
@@ -134,12 +142,12 @@ export default function CustomerOrderPage() {
       <div className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 py-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div>
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">Table</p>
+            <p className="text-xs text-zinc-500 uppercase tracking-wider">{t("table.label")}</p>
             <h1 className="text-2xl font-bold text-white">{tableId}</h1>
           </div>
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            <span>Open</span>
+            <span>{t("table.open")}</span>
           </div>
         </div>
       </div>
@@ -147,8 +155,8 @@ export default function CustomerOrderPage() {
       {/* Menu */}
       <div className="max-w-2xl mx-auto p-4 space-y-4">
         <div>
-          <h2 className="text-lg font-semibold text-white mb-1">Our Menu</h2>
-          <p className="text-sm text-zinc-500">Tap any item to add it to your order.</p>
+          <h2 className="text-lg font-semibold text-white mb-1">{t("table.menuTitle")}</h2>
+          <p className="text-sm text-zinc-500">{t("table.menuHint")}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -166,12 +174,12 @@ export default function CustomerOrderPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-white truncate">{item.name}</h3>
-                    <p className="text-xs text-zinc-500 mt-0.5">{item.category}</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">{catLabel(item.category)}</p>
                     <div className="flex items-center justify-between mt-2">
                       {isDelayed && item.prep_time_minutes && item.prep_time_minutes >= 10 && (
                       <span className="text-[10px] text-amber-400 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
-                      Ready in ~{item.prep_time_minutes} min
+                      {t("table.readyIn").replace("{min}", String(item.prep_time_minutes))}
                       </span>
                       )}
                     </div>
@@ -184,7 +192,7 @@ export default function CustomerOrderPage() {
 
         {visibleItems.length === 0 && (
           <div className="text-center py-12 text-zinc-500">
-            <p>Menu is loading or currently unavailable.</p>
+            <p>{t("common.menuLoadingOrUnavailable")}</p>
             <p className="text-xs mt-2">{customerUnavailableHint()}</p>
           </div>
         )}
@@ -197,7 +205,7 @@ export default function CustomerOrderPage() {
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-2xl shadow-emerald-900/50 px-6 py-4 flex items-center gap-3 font-semibold"
         >
           <ShoppingBag className="w-5 h-5" />
-          <span>View Order</span>
+          <span>{t("common.viewOrder")}</span>
           <span className="bg-emerald-500 rounded-full px-2 py-0.5 text-sm">{totalItems}</span>
           <span className="font-bold">{formatMoney(total)}</span>
         </button>
@@ -210,7 +218,7 @@ export default function CustomerOrderPage() {
           <div className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 border-t border-zinc-800 rounded-t-3xl max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="p-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
-              <h2 className="text-lg font-bold text-white">Your Order</h2>
+              <h2 className="text-lg font-bold text-white">{t("common.yourOrder")}</h2>
               <button onClick={() => setIsCartOpen(false)} className="text-zinc-400 hover:text-white">
                 <X className="w-6 h-6" />
               </button>
@@ -218,7 +226,7 @@ export default function CustomerOrderPage() {
 
             {/* Order Type Selector */}
             <div className="p-4 border-b border-zinc-800 shrink-0">
-              <p className="text-xs text-zinc-500 mb-2 uppercase tracking-wider">How would you like your order?</p>
+              <p className="text-xs text-zinc-500 mb-2 uppercase tracking-wider">{t("table.howWouldYouLike")}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => setOrderType("dine-in")}
@@ -229,7 +237,7 @@ export default function CustomerOrderPage() {
                   }`}
                 >
                   <Utensils className="w-4 h-4" />
-                  <span className="text-sm font-semibold">Dine-in ({tableId})</span>
+                  <span className="text-sm font-semibold">{t("table.dineIn").replace("{tableId}", tableId)}</span>
                 </button>
                 <button
                   onClick={() => setOrderType("takeaway")}
@@ -240,7 +248,7 @@ export default function CustomerOrderPage() {
                   }`}
                 >
                   <Package className="w-4 h-4" />
-                  <span className="text-sm font-semibold">Takeaway</span>
+                  <span className="text-sm font-semibold">{t("table.takeaway")}</span>
                 </button>
               </div>
             </div>
@@ -248,7 +256,7 @@ export default function CustomerOrderPage() {
             {/* Items List */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
-                <p className="text-center text-zinc-500 py-8">Your cart is empty</p>
+                <p className="text-center text-zinc-500 py-8">{t("menu.emptyCart")}</p>
               ) : (
                 cart.map((item) => (
                   <div key={item.id} className="bg-zinc-950 border border-zinc-800 rounded-lg p-3">
@@ -295,11 +303,11 @@ export default function CustomerOrderPage() {
                                 setEditingNotesId(null);
                               }
                             }}
-                            placeholder="e.g., no salt, extra cheese, no onions..."
+                            placeholder={t("table.notesPlaceholder")}
                             className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
                             rows={2}
                           />
-                          <p className="text-[10px] text-zinc-500">Press Enter to save • Shift+Enter for new line</p>
+                          <p className="text-[10px] text-zinc-500">{t("table.notesHint")}</p>
                         </div>
                       ) : item.notes ? (
                         <button
@@ -316,7 +324,7 @@ export default function CustomerOrderPage() {
                           className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-emerald-400 transition-colors"
                         >
                           <MessageSquare className="w-3 h-3" />
-                          <span>Add special instructions</span>
+                          <span>{t("common.addSpecialInstructions")}</span>
                         </button>
                       )}
                     </div>
@@ -329,15 +337,15 @@ export default function CustomerOrderPage() {
             <div className="border-t border-zinc-800 p-4 space-y-3 shrink-0">
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Subtotal</span>
+                  <span>{t("pos.subtotal")}</span>
                   <span>{formatMoney(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Tax (10%)</span>
+                  <span>{t("pos.tax")}</span>
                   <span>{formatMoney(tax)}</span>
                 </div>
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-zinc-800 text-white">
-                  <span>Total</span>
+                  <span>{t("common.total")}</span>
                   <span className="text-emerald-400">{formatMoney(total)}</span>
                 </div>
               </div>
@@ -346,7 +354,11 @@ export default function CustomerOrderPage() {
                 disabled={cart.length === 0 || isSubmitting}
                 className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg"
               >
-                {isSubmitting ? "Sending..." : `Send to Kitchen (${orderType === "dine-in" ? `Table ${tableId}` : "Takeaway"})`}
+                {isSubmitting
+                  ? t("table.sending")
+                  : orderType === "dine-in"
+                  ? t("table.sendToKitchenTable").replace("{tableId}", tableId)
+                  : t("table.sendToKitchenTakeaway")}
               </Button>
             </div>
           </div>

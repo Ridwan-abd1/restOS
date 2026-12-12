@@ -5,6 +5,67 @@ import { DAY_MS, localDateKey, localDayStart, localWeekday, ms } from "./time";
 const WINDOW = 28;
 const sub = (o: Order) => o.items.reduce((s, i) => s + i.price * i.quantity, 0);
 
+// ── Bilingual alert strings ──────────────────────────────────
+const EN_CASHFLOW = {
+  enterCash: "Enter your cash on hand",
+  enterCashDetail: "The forecast needs today's cash balance. Type it in the box above and press Save.",
+  overdueSingular: "supplier bill is overdue",
+  overduePlural: "supplier bills are overdue",
+  overdueDetail: "past its due date. Late payment can cost you credit terms and good prices.",
+  dueSoonTitle: "due in the next 7 days",
+  dueSoonDetailSingular: "bill, first due in",
+  dueSoonDetailPlural: "bills, first due in",
+  daySingular: "day",
+  dayPlural: "days",
+  cashRunOut: "Cash is projected to run out",
+  cashRunOutDetail: "At the current pace the balance goes below zero on",
+  cashRunOutAction: "Delay a purchase, collect cash, or move a supplier payment.",
+  dipBelowReserve: "Cash will dip below your reserve",
+  dipDetail: "The balance falls under",
+  dipLowest: "lowest",
+  spendingAbove: "Spending is",
+  spendingAboveSuffix: "% above normal this week",
+  spendingDetail: "against a usual",
+  spendingWeek: "a week.",
+  largePurchase: "Unusually large purchase on",
+  largePurchaseDetail: "from",
+  largePurchaseTimes: "about",
+  largePurchaseNormal: "x a normal day.",
+  topSupplierTitle: "takes",
+  topSupplierSuffix: "% of your spending",
+  topSupplierDetail: "Relying on one supplier is a risk. Ask for a second quote on the biggest items.",
+};
+
+const AR_CASHFLOW = {
+  enterCash: "أدخل النقد المتوفر",
+  enterCashDetail: "تحتاج التوقعات إلى رصيد النقد اليوم. اكتبه في المربع أعلاه واضغط حفظ.",
+  overdueSingular: "فاتورة مورد متأخرة",
+  overduePlural: "فواتير موردين متأخرة",
+  overdueDetail: "تجاوزت تاريخ الاستحقاق. الدفع المتأخر قد يكلفك شروط الائتمان والأسعار الجيدة.",
+  dueSoonTitle: "مستحقة خلال 7 أيام",
+  dueSoonDetailSingular: "فاتورة، أول استحقاق خلال",
+  dueSoonDetailPlural: "فواتير، أول استحقاق خلال",
+  daySingular: "يوم",
+  dayPlural: "أيام",
+  cashRunOut: "من المتوقع نفاد النقد",
+  cashRunOutDetail: "بالوتيرة الحالية ينخفض الرصيد تحت الصفر في",
+  cashRunOutAction: "أجّل شراءً، اجمع نقداً، أو حرّك دفعة مورد.",
+  dipBelowReserve: "سينخفض النقد تحت احتياطيك",
+  dipDetail: "ينخفض الرصيد تحت",
+  dipLowest: "الأدنى",
+  spendingAbove: "الإنفاق أعلى بنسبة",
+  spendingAboveSuffix: "% فوق المعتاد هذا الأسبوع",
+  spendingDetail: "مقابل معتاد",
+  spendingWeek: "أسبوعياً.",
+  largePurchase: "شراء كبير غير معتاد في",
+  largePurchaseDetail: "من",
+  largePurchaseTimes: "حوالي",
+  largePurchaseNormal: "ضعف يوم عادي.",
+  topSupplierTitle: "يستحوذ على",
+  topSupplierSuffix: "% من إنفاقك",
+  topSupplierDetail: "الاعتماد على مورد واحد خطر. اطلب عرض سعر ثانٍ لأكبر الأصناف.",
+};
+
 export interface Payable {
   purchase: Purchase;
   due: number;
@@ -201,48 +262,54 @@ export interface Alert {
   detail: string;
 }
 
-export function buildAlerts(input: {
-  bills: Payable[];
-  fc: Forecast;
-  spend: SpendReport;
-  settings: IntelSettings;
-  fmt: (rwf: number) => string;
-}): Alert[] {
+export function buildAlerts(
+  input: {
+    bills: Payable[];
+    fc: Forecast;
+    spend: SpendReport;
+    settings: IntelSettings;
+    fmt: (rwf: number) => string;
+  },
+  locale: "en" | "ar" = "en"
+): Alert[] {
   const { bills, fc, spend, settings, fmt } = input;
+  const L = locale === "ar" ? AR_CASHFLOW : EN_CASHFLOW;
   const out: Alert[] = [];
   const overdue = bills.filter((b) => b.status === "overdue");
   const soon = bills.filter((b) => b.status === "due_soon");
   const sum = (xs: Payable[]) => xs.reduce((s, b) => s + b.purchase.total_cost, 0);
+
   if (settings.cash_on_hand <= 0 && !settings.cash_updated_at) {
-    out.push({ level: "info", title: "Enter your cash on hand", detail: "The forecast needs today's cash balance. Type it in the box above and press Save." });
+    out.push({ level: "info", title: L.enterCash, detail: L.enterCashDetail });
   }
   if (overdue.length) {
     out.push({
       level: "bad",
-      title: `${overdue.length} supplier bill${overdue.length > 1 ? "s are" : " is"} overdue`,
-      detail: `${fmt(sum(overdue))} past its due date. Late payment can cost you credit terms and good prices.`,
+      title: `${overdue.length} ${overdue.length > 1 ? L.overduePlural : L.overdueSingular}`,
+      detail: `${fmt(sum(overdue))} ${L.overdueDetail}`,
     });
   }
   if (soon.length) {
+    const daysLeft = Math.max(0, soon[0].daysToDue);
     out.push({
       level: "warn",
-      title: `${fmt(sum(soon))} due in the next 7 days`,
-      detail: `${soon.length} bill${soon.length > 1 ? "s" : ""}, first due in ${Math.max(0, soon[0].daysToDue)} day${soon[0].daysToDue === 1 ? "" : "s"} (${soon[0].purchase.supplier_name}).`,
+      title: `${fmt(sum(soon))} ${L.dueSoonTitle}`,
+      detail: `${soon.length} ${soon.length > 1 ? L.dueSoonDetailPlural : L.dueSoonDetailSingular} ${daysLeft} ${daysLeft === 1 ? L.daySingular : L.dayPlural} (${soon[0].purchase.supplier_name}).`,
     });
   }
   if (fc.zeroDay) {
-    out.push({ level: "bad", title: "Cash is projected to run out", detail: `At the current pace the balance goes below zero on ${fc.zeroDay.date}. Delay a purchase, collect cash, or move a supplier payment.` });
+    out.push({ level: "bad", title: L.cashRunOut, detail: `${L.cashRunOutDetail} ${fc.zeroDay.date}. ${L.cashRunOutAction}` });
   } else if (fc.lowDay) {
-    out.push({ level: "warn", title: "Cash will dip below your reserve", detail: `The balance falls under ${fmt(settings.min_reserve)} on ${fc.lowDay.date} (lowest ${fmt(fc.lowest?.balance ?? 0)}).` });
+    out.push({ level: "warn", title: L.dipBelowReserve, detail: `${L.dipDetail} ${fmt(settings.min_reserve)} on ${fc.lowDay.date} (${L.dipLowest} ${fmt(fc.lowest?.balance ?? 0)}).` });
   }
   if (spend.weeklyChangePct !== null && spend.weeklyChangePct > 30) {
-    out.push({ level: "warn", title: `Spending is ${Math.round(spend.weeklyChangePct)}% above normal this week`, detail: `${fmt(spend.thisWeek)} against a usual ${fmt(spend.previousAvg)} a week.` });
+    out.push({ level: "warn", title: `${L.spendingAbove} ${Math.round(spend.weeklyChangePct)}${L.spendingAboveSuffix}`, detail: `${fmt(spend.thisWeek)} ${L.spendingDetail} ${fmt(spend.previousAvg)} ${L.spendingWeek}` });
   }
   for (const d of spend.bigDays.slice(0, 2)) {
-    out.push({ level: "warn", title: `Unusually large purchase on ${d.date}`, detail: `${fmt(d.amount)} from ${d.suppliers.join(", ")}, about ${d.times.toFixed(1)}x a normal day.` });
+    out.push({ level: "warn", title: `${L.largePurchase} ${d.date}`, detail: `${fmt(d.amount)} ${L.largePurchaseDetail} ${d.suppliers.join(", ")}, ${L.largePurchaseTimes} ${d.times.toFixed(1)}${L.largePurchaseNormal}` });
   }
   if (spend.topSupplier && spend.topSupplier.sharePct > 40) {
-    out.push({ level: "info", title: `${spend.topSupplier.name} takes ${Math.round(spend.topSupplier.sharePct)}% of your spending`, detail: "Relying on one supplier is a risk. Ask for a second quote on the biggest items." });
+    out.push({ level: "info", title: `${spend.topSupplier.name} ${L.topSupplierTitle} ${Math.round(spend.topSupplier.sharePct)}${L.topSupplierSuffix}`, detail: L.topSupplierDetail });
   }
   return out;
 }

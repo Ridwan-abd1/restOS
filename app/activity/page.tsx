@@ -8,13 +8,15 @@ import { useMounted } from "@/lib/use-mounted";
 import { getActivity, activityCsv, type ActivityEntry } from "@/lib/staff/store";
 import { ACTIONS, ACTION_GROUPS, type ActionGroup } from "@/lib/staff/permissions";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function ActivityPage() {
   const mounted = useMounted();
+  const { t } = useI18n();
   if (!mounted) {
     return (
       <>
-        <PageHeader icon={History} title="Activity log" description="Who did what, and when." />
+        <PageHeader icon={History} title={t("activity.title")} description={t("activity.subtitle")} />
         <PageShell><div className="glass-flat h-64 animate-pulse rounded-2xl" /></PageShell>
       </>
     );
@@ -23,6 +25,7 @@ export default function ActivityPage() {
 }
 
 function ActivityBody() {
+  const { t } = useI18n();
   const [tick, setTick] = useState(0);
   const [search, setSearch] = useState("");
   const [groups, setGroups] = useState<ActionGroup[]>([]);
@@ -126,7 +129,7 @@ function ActivityBody() {
   };
 
   const clearLog = () => {
-    if (confirm("Erase the entire activity log? This cannot be undone.")) {
+    if (confirm(t("activity.eraseConfirm"))) {
       localStorage.removeItem("activityLog");
       setTick((t) => t + 1);
     }
@@ -134,16 +137,16 @@ function ActivityBody() {
 
   return (
     <>
-      <PageHeader icon={History} title="Activity log" description="Who did what, and when. Filter by type, staff, date, or time." />
+      <PageHeader icon={History} title={t("activity.title")} description={t("activity.subtitle2")} />
       <PageShell className="space-y-4">
-        <Panel title="Filters" icon={Filter}>
+        <Panel title={t("activity.filters")} icon={Filter}>
           <div className="space-y-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search summary, details, staff, or action..."
+                placeholder={t("activity.searchPlaceholder")}
                 className="glass-input h-10 w-full rounded-lg pl-9 pr-3 text-sm"
               />
             </div>
@@ -171,7 +174,7 @@ function ActivityBody() {
                 onChange={(e) => setStaffFilter(e.target.value)}
                 className="glass-input h-9 rounded-lg px-2 text-sm"
               >
-                <option value="">All staff</option>
+                <option value="">{t("activity.allStaff")}</option>
                 {staffNames.map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
@@ -184,31 +187,33 @@ function ActivityBody() {
                   onChange={(e) => setSensitiveOnly(e.target.checked)}
                   className="size-4 rounded"
                 />
-                Sensitive only
+                {t("activity.sensitiveOnly")}
               </label>
 
               <div className="flex gap-1">
-                <button onClick={() => setDatePreset(0)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">Today</button>
-                <button onClick={() => setDatePreset(7)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">7 days</button>
-                <button onClick={() => setDatePreset(30)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">30 days</button>
-                <button onClick={() => setDatePreset(null)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">All</button>
+                <button onClick={() => setDatePreset(0)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">{t("activity.today")}</button>
+                <button onClick={() => setDatePreset(7)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">{t("activity.days7")}</button>
+                <button onClick={() => setDatePreset(30)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">{t("activity.days30")}</button>
+                <button onClick={() => setDatePreset(null)} className="rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 hover:bg-white/10">{t("common.all")}</button>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500">From</span>
+                <span className="text-xs text-zinc-500">{t("activity.from")}</span>
                 <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="glass-input h-9 rounded-lg px-2 text-sm" />
                 <input type="time" value={timeFrom} onChange={(e) => setTimeFrom(e.target.value)} className="glass-input h-9 rounded-lg px-2 text-sm" />
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500">To</span>
+                <span className="text-xs text-zinc-500">{t("activity.to")}</span>
                 <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="glass-input h-9 rounded-lg px-2 text-sm" />
                 <input type="time" value={timeTo} onChange={(e) => setTimeTo(e.target.value)} className="glass-input h-9 rounded-lg px-2 text-sm" />
               </div>
               {activeFilterCount > 0 && (
                 <button onClick={clearFilters} className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/10">
-                  <X className="size-3.5" /> Clear {activeFilterCount} filter{activeFilterCount > 1 ? "s" : ""}
+                  <X className="size-3.5" /> {activeFilterCount === 1
+                    ? t("activity.clearOneFilter")
+                    : t("activity.clearFilters").replace("{count}", String(activeFilterCount))}
                 </button>
               )}
             </div>
@@ -217,22 +222,26 @@ function ActivityBody() {
 
         <div className="flex items-center justify-between">
           <p className="text-sm text-zinc-400">
-            Showing <span className="font-semibold text-white">{filtered.length}</span> of {raw.length} events
+            {t("activity.showingPrefix")}
+            <span className="font-semibold text-white">{filtered.length}</span>
+            {t("activity.showingMiddle")}
+            {raw.length}
+            {t("activity.showingSuffix")}
           </p>
           <div className="flex gap-2">
             <button onClick={downloadCsv} disabled={filtered.length === 0} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 disabled:opacity-40">
               <Download className="size-4" /> CSV
             </button>
             <button onClick={clearLog} disabled={raw.length === 0} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/10 disabled:opacity-40">
-              <Trash2 className="size-4" /> Clear
+              <Trash2 className="size-4" /> {t("common.clear")}
             </button>
           </div>
         </div>
 
-        <Panel title={`${filtered.length} events`}>
+        <Panel title={t("activity.eventsCount").replace("{count}", String(filtered.length))}>
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-zinc-500">
-              {raw.length === 0 ? "No activity yet. The log will fill up as your team uses the app." : "No events match your filters."}
+              {raw.length === 0 ? t("activity.noActivity") : t("activity.noMatches")}
             </p>
           ) : (
             <div className="space-y-1">
@@ -248,10 +257,17 @@ function ActivityBody() {
 }
 
 function LogRow({ entry }: { entry: ActivityEntry }) {
+  const { t } = useI18n();
   const actionDef = ACTIONS[entry.action];
   const time = new Date(entry.at).toLocaleString("en-GB", {
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali",
   });
+
+  const roleLabel = (r: string) => {
+    const k = `common.role.${r}`;
+    const v = t(k);
+    return v === k ? r : v;
+  };
 
   return (
     <div className={cn(
@@ -265,7 +281,7 @@ function LogRow({ entry }: { entry: ActivityEntry }) {
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="font-medium text-white">{entry.staff_name}</span>
           <span className="text-zinc-500">·</span>
-          <span className="text-xs text-zinc-500">{entry.role}</span>
+          <span className="text-xs text-zinc-500">{roleLabel(entry.role)}</span>
           <span className="text-zinc-500">·</span>
           <span className="text-xs text-zinc-500">{time}</span>
           {actionDef?.group && (
@@ -280,7 +296,7 @@ function LogRow({ entry }: { entry: ActivityEntry }) {
           {entry.summary && entry.summary !== actionDef?.label && <span className="text-zinc-400">: {entry.summary}</span>}
         </p>
         {entry.details && <p className="mt-0.5 text-xs text-zinc-500">{entry.details}</p>}
-        {entry.target && <p className="mt-0.5 text-xs text-zinc-500">Target: <span className="font-mono">{entry.target}</span></p>}
+        {entry.target && <p className="mt-0.5 text-xs text-zinc-500">{t("activity.targetLabel")} <span className="font-mono">{entry.target}</span></p>}
       </div>
     </div>
   );

@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { storage, type Supplier } from "@/lib/storage";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function SuppliersPage() {
+  const { t } = useI18n();
+
   const [suppliers, setSuppliers] = useState<Supplier[]>(() => {
     if (typeof window !== "undefined") return storage.getSuppliers();
     return [];
@@ -41,49 +44,49 @@ export default function SuppliersPage() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold">Suppliers</h1>
+          <h1 className="text-3xl font-bold">{t("suppliers.title")}</h1>
         </div>
 
         <Card className="bg-zinc-900 border-zinc-800 mb-6">
           <CardContent className="p-6">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Plus className="w-5 h-5 text-emerald-400" />
-              Add New Supplier
+              {t("suppliers.addNew")}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Company Name *</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("suppliers.companyName")}</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  placeholder="e.g., Fresh Farms Co."
+                  placeholder={t("suppliers.companyPlaceholder")}
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Contact Person / Phone</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("suppliers.contactLabel")}</label>
                 <input
                   type="text"
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  placeholder="e.g., John Doe - 555-0192"
+                  placeholder={t("suppliers.contactPlaceholder")}
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Email</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("suppliers.emailLabel")}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  placeholder="e.g., john@freshfarms.com"
+                  placeholder={t("suppliers.emailPlaceholder")}
                 />
               </div>
             </div>
             <Button onClick={handleAdd} disabled={!name.trim()} className="bg-emerald-600 hover:bg-emerald-700">
-              Add Supplier
+              {t("suppliers.addButton")}
             </Button>
           </CardContent>
         </Card>
@@ -118,7 +121,7 @@ export default function SuppliersPage() {
           {suppliers.length === 0 && (
             <div className="text-center text-zinc-500 py-12">
               <Store className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>No suppliers added yet.</p>
+              <p>{t("suppliers.empty")}</p>
             </div>
           )}
         </div>

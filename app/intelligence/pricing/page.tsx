@@ -8,6 +8,7 @@ import { loadIntelData, dishCosts, setDishPrice, setIngredientCost } from "@/lib
 import { analyseDishes, costDrift, overrideFromDrift, roundPrice, type DishStatus } from "@/lib/intel/pricing";
 import { useCurrency } from "@/lib/use-currency";
 import { useMounted } from "@/lib/use-mounted";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function PricingPage() {
   const mounted = useMounted();
@@ -16,6 +17,7 @@ export default function PricingPage() {
 }
 
 function PricingBody() {
+  const { t } = useI18n();
   const { money } = useCurrency();
   const [data] = useState(() => loadIntelData());
   const [targetMargin, setTargetMargin] = useState(data.settings.target_margin_pct);
@@ -46,20 +48,26 @@ function PricingBody() {
     s === "no_recipe" ? <AlertTriangle className="size-4" /> :
     <CheckCircle2 className="size-4" />;
 
+  const statusLabel = (s: DishStatus) =>
+    s === "raise" ? t("pricing.statusRaise") :
+    s === "watch" ? t("pricing.statusWatch") :
+    s === "no_recipe" ? t("pricing.statusNoRecipe") :
+    t("pricing.statusOk");
+
   return (
     <>
-      <PageHeader icon={Tag} title="Pricing Lab" description="Track ingredient price drift, dish margins, and get smart price suggestions." />
+      <PageHeader icon={Tag} title={t("pricing.title")} description={t("pricing.subtitle")} />
       <PageShell className="space-y-6">
         {/* Top KPIs */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi icon={Tag} label="Target Margin" value={`${targetMargin}%`} hint="Adjust below to see impact" />
-          <Kpi icon={AlertTriangle} label="Dishes to Review" value={flagged.toString()} hint="Margin below target or falling" tone="warn" />
-          <Kpi icon={TrendingUp} label="Extra Monthly Cost" value={money(totalExtraCost)} hint="Due to recent ingredient price rises" tone="warn" />
-          <Kpi icon={CheckCircle2} label="Healthy Dishes" value={(dishes.length - flagged).toString()} hint="Meeting margin targets" tone="good" />
+          <Kpi icon={Tag} label={t("pricing.kpiTargetMargin")} value={`${targetMargin}%`} hint={t("pricing.kpiTargetMarginHint")} />
+          <Kpi icon={AlertTriangle} label={t("pricing.kpiDishesReview")} value={flagged.toString()} hint={t("pricing.kpiDishesReviewHint")} tone="warn" />
+          <Kpi icon={TrendingUp} label={t("pricing.kpiExtraCost")} value={money(totalExtraCost)} hint={t("pricing.kpiExtraCostHint")} tone="warn" />
+          <Kpi icon={CheckCircle2} label={t("pricing.kpiHealthy")} value={(dishes.length - flagged).toString()} hint={t("pricing.kpiHealthyHint")} tone="good" />
         </div>
 
         {/* Settings Panel */}
-        <Panel title="Margin Target" icon={Tag} description="Change your target gross margin to see how many dishes need a price adjustment.">
+        <Panel title={t("pricing.marginTargetTitle")} icon={Tag} description={t("pricing.marginTargetDesc")}>
           <div className="flex items-center gap-4">
             <input
               type="range"
@@ -75,18 +83,18 @@ function PricingBody() {
         </Panel>
 
         {/* Dish Pricing Table */}
-        <Panel title="Dish Margins & Suggestions" icon={Tag} description="Based on recent supplier purchases. 'Suggested' rounds up to the nearest 500 RWF.">
+        <Panel title={t("pricing.dishMarginsTitle")} icon={Tag} description={t("pricing.dishMarginsDesc")}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground border-b border-white/10">
-                  <th className="pb-3 font-medium">Dish</th>
-                  <th className="pb-3 text-right font-medium">Current Price</th>
-                  <th className="pb-3 text-right font-medium">New Cost</th>
-                  <th className="pb-3 text-right font-medium">New Margin</th>
-                  <th className="pb-3 text-right font-medium">Suggested</th>
-                  <th className="pb-3 text-center font-medium">Status</th>
-                  <th className="pb-3 font-medium">Reason</th>
+                  <th className="pb-3 font-medium">{t("pricing.colDish")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colCurrentPrice")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colNewCost")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colNewMargin")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colSuggested")}</th>
+                  <th className="pb-3 text-center font-medium">{t("pricing.colStatus")}</th>
+                  <th className="pb-3 font-medium">{t("pricing.colReason")}</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums text-zinc-200">
@@ -102,7 +110,7 @@ function PricingBody() {
                     <td className="py-3 text-center">
                       <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${statusColor(d.status)}`}>
                         {statusIcon(d.status)}
-                        {d.status === "no_recipe" ? "No Recipe" : d.status.toUpperCase()}
+                        {statusLabel(d.status)}
                       </span>
                     </td>
                     <td className="py-3 text-xs text-zinc-400 max-w-[200px] truncate" title={d.reason}>{d.reason}</td>
@@ -114,16 +122,16 @@ function PricingBody() {
         </Panel>
 
         {/* Ingredient Drift Panel */}
-        <Panel title="Ingredient Price Drift" icon={TrendingUp} description="Ingredients that have changed price in the last 14 days.">
+        <Panel title={t("pricing.ingredientDriftTitle")} icon={TrendingUp} description={t("pricing.ingredientDriftDesc")}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[500px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground border-b border-white/10">
-                  <th className="pb-3 font-medium">Ingredient</th>
-                  <th className="pb-3 text-right font-medium">System Cost</th>
-                  <th className="pb-3 text-right font-medium">Recent Paid</th>
-                  <th className="pb-3 text-right font-medium">Change</th>
-                  <th className="pb-3 text-right font-medium">Last Bought</th>
+                  <th className="pb-3 font-medium">{t("pricing.colIngredient")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colSystemCost")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colRecentPaid")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colChange")}</th>
+                  <th className="pb-3 text-right font-medium">{t("pricing.colLastBought")}</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums text-zinc-200">
@@ -135,7 +143,7 @@ function PricingBody() {
                     <td className={`py-3 text-right font-semibold ${d.changePct > 0 ? "text-red-400" : "text-emerald-400"}`}>
                       {d.changePct > 0 ? "+" : ""}{d.changePct.toFixed(1)}%
                     </td>
-                    <td className="py-3 text-right text-zinc-500 text-xs">{d.lastBought ? new Date(d.lastBought).toLocaleDateString() : "Never"}</td>
+                    <td className="py-3 text-right text-zinc-500 text-xs">{d.lastBought ? new Date(d.lastBought).toLocaleDateString() : t("pricing.never")}</td>
                   </tr>
                 ))}
               </tbody>

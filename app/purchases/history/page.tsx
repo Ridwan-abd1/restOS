@@ -7,8 +7,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { storage, type Purchase } from "@/lib/storage";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function PurchaseHistory() {
+  const { t } = useI18n();
+
+  const unitLabel = (u: string) => {
+    const k = `ingredients.unit.${u}`;
+    const v = t(k);
+    return v === k ? u : v;
+  };
+
   const [purchases] = useState<Purchase[]>(() => {
     if (typeof window !== "undefined") {
       return storage.getPurchases().sort(
@@ -35,7 +44,7 @@ export default function PurchaseHistory() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold">Purchase History</h1>
+          <h1 className="text-3xl font-bold">{t("purchases.historyTitle")}</h1>
         </div>
 
         {/* Summary Cards */}
@@ -45,7 +54,7 @@ export default function PurchaseHistory() {
               <div className="flex items-center gap-3">
                 <DollarSign className="w-8 h-8 text-emerald-400" />
                 <div>
-                  <p className="text-sm text-zinc-400">Total Spending</p>
+                  <p className="text-sm text-zinc-400">{t("purchases.totalSpending")}</p>
                   <p className="text-2xl font-bold text-emerald-400">
                     ${totalSpending.toFixed(2)}
                   </p>
@@ -59,7 +68,7 @@ export default function PurchaseHistory() {
               <div className="flex items-center gap-3">
                 <Package className="w-8 h-8 text-blue-400" />
                 <div>
-                  <p className="text-sm text-zinc-400">Paid</p>
+                  <p className="text-sm text-zinc-400">{t("common.paid")}</p>
                   <p className="text-2xl font-bold text-blue-400">
                     ${paidAmount.toFixed(2)}
                   </p>
@@ -73,7 +82,7 @@ export default function PurchaseHistory() {
               <div className="flex items-center gap-3">
                 <Calendar className="w-8 h-8 text-amber-400" />
                 <div>
-                  <p className="text-sm text-zinc-400">Pending</p>
+                  <p className="text-sm text-zinc-400">{t("common.pending")}</p>
                   <p className="text-2xl font-bold text-amber-400">
                     ${pendingAmount.toFixed(2)}
                   </p>
@@ -112,7 +121,7 @@ export default function PurchaseHistory() {
                           : "bg-amber-500/10 text-amber-400 border-amber-500/50 mt-2"
                       }
                     >
-                      {purchase.payment_status}
+                      {t(purchase.payment_status === "paid" ? "common.paid" : "common.pending")}
                     </Badge>
                   </div>
                 </div>
@@ -121,10 +130,10 @@ export default function PurchaseHistory() {
                   {purchase.items.map((item, idx) => (
                     <div key={idx} className="flex items-center justify-between text-sm">
                       <span className="text-zinc-300">
-                        {item.quantity} {item.unit} {item.ingredient_name}
+                        {item.quantity} {unitLabel(item.unit)} {item.ingredient_name}
                       </span>
                       <span className="text-zinc-400">
-                        ${item.cost_per_unit.toFixed(2)}/{item.unit} ={" "}
+                        ${item.cost_per_unit.toFixed(2)}/{unitLabel(item.unit)} ={" "}
                         <span className="font-bold text-zinc-200">
                           ${item.total_cost.toFixed(2)}
                         </span>
@@ -139,10 +148,10 @@ export default function PurchaseHistory() {
           {purchases.length === 0 && (
             <div className="text-center text-zinc-500 py-12">
               <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>No purchases recorded yet.</p>
+              <p>{t("purchases.noPurchases")}</p>
               <Link href="/purchases">
                 <Button variant="outline" className="mt-4">
-                  Record Your First Purchase
+                  {t("purchases.recordFirst")}
                 </Button>
               </Link>
             </div>

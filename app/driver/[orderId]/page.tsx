@@ -6,13 +6,26 @@ import { Phone, MapPin, Package, CheckCircle2, Navigation, Battery, AlertTriangl
 import { storage } from "@/lib/storage";
 import { staffApi, STAFF_KEY } from "@/lib/delivery-client";
 import { formatRwf } from "@/lib/currency";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 type OrderStatus = "new" | "cooking" | "ready" | "out_for_delivery" | "delivered";
 
 export default function DriverOrderPage() {
+  const { t } = useI18n();
   const params = useParams();
   const orderId = params.orderId as string;
   const router = useRouter();
+
+  const statusLabel = (s: OrderStatus) => {
+    const map: Record<OrderStatus, string> = {
+      new: t("orders.new"),
+      cooking: t("orders.cooking"),
+      ready: t("orders.ready"),
+      out_for_delivery: t("orders.outForDelivery"),
+      delivered: t("orders.delivered"),
+    };
+    return map[s];
+  };
 
   const [order, setOrder] = useState(() => storage.getOrders().find((o) => o.id === orderId));
   const [status, setStatus] = useState<OrderStatus>(order?.status ?? "new");
@@ -43,7 +56,7 @@ export default function DriverOrderPage() {
     }
 
     if (!navigator.geolocation) {
-      setGpsError("Geolocation is not supported by your browser.");
+      setGpsError(t("driver.geoNotSupported"));
       return;
     }
 
@@ -84,8 +97,8 @@ export default function DriverOrderPage() {
   if (!order) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-white">Order not found</h1>
-        <p className="text-zinc-400 mt-2">This delivery link may be expired or incorrect.</p>
+        <h1 className="text-2xl font-bold text-white">{t("order.notFound")}</h1>
+        <p className="text-zinc-400 mt-2">{t("driver.linkExpired")}</p>
       </div>
     );
   }
@@ -128,12 +141,12 @@ export default function DriverOrderPage() {
           {gpsActive ? (
             <>
               <Navigation className="size-4 animate-pulse" />
-              Sharing live location with restaurant...
+              {t("driver.sharingLocation")}
             </>
           ) : (
             <>
               <AlertTriangle className="size-4" />
-              GPS Inactive: {gpsError || "Waiting for signal..."}
+              {t("driver.gpsInactive")} {gpsError || t("driver.waitingSignal")}
             </>
           )}
         </div>
@@ -141,10 +154,10 @@ export default function DriverOrderPage() {
 
       {needPass && (
         <div className="glass-strong mb-4 rounded-xl p-4">
-          <p className="text-sm text-zinc-300 mb-2">Enter staff passcode to sync updates:</p>
+          <p className="text-sm text-zinc-300 mb-2">{t("driver.passPrompt")}</p>
           <div className="flex gap-2">
             <input type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)} className="glass-input flex-1 h-10 rounded-lg px-3 text-sm" />
-            <button onClick={savePass} className="glass-brand px-4 rounded-lg text-sm font-medium">Unlock</button>
+            <button onClick={savePass} className="glass-brand px-4 rounded-lg text-sm font-medium">{t("delivery.unlock")}</button>
           </div>
         </div>
       )}
@@ -152,18 +165,18 @@ export default function DriverOrderPage() {
       <div className="glass-strong rounded-2xl p-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-xl font-bold text-white">Order #{order.order_number}</h1>
-            <p className="text-sm text-zinc-400">Delivery</p>
+            <h1 className="text-xl font-bold text-white">{t("driver.orderTitle").replace("{order}", String(order.order_number))}</h1>
+            <p className="text-sm text-zinc-400">{t("orders.delivery")}</p>
           </div>
           <span className="rounded-lg bg-brand-soft/20 px-3 py-1 text-sm font-medium text-brand-soft capitalize">
-            {status.replace("_", " ")}
+            {statusLabel(status)}
           </span>
         </div>
 
         <div className="mt-6 space-y-4">
           {order.delivery_address && (
             <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Delivery Address</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{t("driver.deliveryAddress")}</p>
               <p className="mt-1 flex items-start gap-2 text-lg font-medium text-white">
                 <MapPin className="mt-1 size-5 shrink-0 text-brand-soft" />
                 {order.delivery_address}
@@ -174,25 +187,25 @@ export default function DriverOrderPage() {
                 rel="noopener noreferrer"
                 className="mt-3 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white hover:bg-white/10"
               >
-                <MapPin className="size-4" /> Open in Maps
+                <MapPin className="size-4" /> {t("driver.openInMaps")}
               </a>
             </div>
           )}
 
           {order.customer_name && (
             <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Customer</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{t("driver.customer")}</p>
               <p className="mt-1 text-lg font-medium text-white">{order.customer_name}</p>
               {order.customer_phone && (
                 <a href={`tel:${order.customer_phone}`} className="mt-2 inline-flex items-center gap-2 text-sm text-brand-soft underline">
-                  <Phone className="size-4" /> Call {order.customer_phone}
+                  <Phone className="size-4" /> {t("driver.call").replace("{phone}", order.customer_phone)}
                 </a>
               )}
             </div>
           )}
 
           <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Items</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{t("pos.items")}</p>
             <div className="mt-2 space-y-1">
               {order.items.map((item, i) => (
                 <div key={i} className="flex justify-between text-sm">
@@ -210,7 +223,7 @@ export default function DriverOrderPage() {
               onClick={() => updateStatus("out_for_delivery")}
               className="glass-brand flex w-full items-center justify-center gap-2 rounded-xl py-5 text-lg font-bold text-white shadow-lg"
             >
-              <Package className="size-6" /> Confirm Picked Up & Start GPS
+              <Package className="size-6" /> {t("driver.confirmPickedUp")}
             </button>
           )}
 
@@ -219,15 +232,15 @@ export default function DriverOrderPage() {
               onClick={() => updateStatus("delivered")}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-5 text-lg font-bold text-white hover:bg-emerald-500 shadow-lg"
             >
-              <CheckCircle2 className="size-6" /> Confirm Delivered
+              <CheckCircle2 className="size-6" /> {t("driver.confirmDelivered")}
             </button>
           )}
 
           {isDelivered && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center">
               <CheckCircle2 className="mx-auto mb-2 size-10 text-emerald-400" />
-              <p className="text-lg font-medium text-white">Order delivered!</p>
-              <p className="text-sm text-zinc-400">Redirecting to desk...</p>
+              <p className="text-lg font-medium text-white">{t("driver.orderDelivered")}</p>
+              <p className="text-sm text-zinc-400">{t("driver.redirecting")}</p>
             </div>
           )}
         </div>

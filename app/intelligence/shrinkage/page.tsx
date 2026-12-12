@@ -10,6 +10,7 @@ import { buildSheet, summarize, demoCounts, sessions, type SheetRow } from "@/li
 import { useCurrency } from "@/lib/use-currency";
 import { useMounted } from "@/lib/use-mounted";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function ShrinkagePage() {
   const mounted = useMounted();
@@ -25,6 +26,7 @@ export default function ShrinkagePage() {
 }
 
 function ShrinkageBody() {
+  const { t } = useI18n();
   const { money } = useCurrency();
   const [data, setData] = useState(() => loadIntelData());
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -77,16 +79,22 @@ function ShrinkageBody() {
     severity === "over" ? "text-blue-400 bg-blue-500/10 border-blue-500/30" :
     "text-emerald-400 bg-emerald-500/10 border-emerald-500/30";
 
+  const severityLabel = (s: string) =>
+    s === "high" ? t("shrinkage.severityHigh") :
+    s === "watch" ? t("shrinkage.severityWatch") :
+    s === "over" ? t("shrinkage.severityOver") :
+    t("shrinkage.severityOk");
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-white flex items-center gap-3">
           <Package className="w-8 h-8 text-emerald-400" />
-          Inventory Intelligence
+          {t("shrinkage.title")}
         </h1>
         <p className="text-zinc-400 mt-1">
-          Theoretical vs counted stock. Catch waste, theft, and spoilage before they eat your profit.
+          {t("shrinkage.subtitle")}
         </p>
       </div>
 
@@ -94,30 +102,30 @@ function ShrinkageBody() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="bg-zinc-900 border-zinc-800">
           <CardContent className="p-4">
-            <p className="text-xs text-zinc-500 mb-1">Stock Value</p>
+            <p className="text-xs text-zinc-500 mb-1">{t("shrinkage.stockValue")}</p>
             <p className="text-xl font-bold text-white tabular-nums">{money(summary.stockValue)}</p>
-            <p className="text-[10px] text-zinc-600 mt-1">At expected quantities</p>
+            <p className="text-[10px] text-zinc-600 mt-1">{t("shrinkage.stockValueHint")}</p>
           </CardContent>
         </Card>
         <Card className="bg-zinc-900 border-zinc-800">
           <CardContent className="p-4">
-            <p className="text-xs text-zinc-500 mb-1">Loss Detected</p>
+            <p className="text-xs text-zinc-500 mb-1">{t("shrinkage.lossDetected")}</p>
             <p className="text-xl font-bold text-red-400 tabular-nums">{money(summary.lossValue)}</p>
-            <p className="text-[10px] text-zinc-600 mt-1">{summary.lossPct.toFixed(1)}% of stock</p>
+            <p className="text-[10px] text-zinc-600 mt-1">{t("shrinkage.lossOfStock").replace("{pct}", summary.lossPct.toFixed(1))}</p>
           </CardContent>
         </Card>
         <Card className="bg-zinc-900 border-zinc-800">
           <CardContent className="p-4">
-            <p className="text-xs text-zinc-500 mb-1">Gain Detected</p>
+            <p className="text-xs text-zinc-500 mb-1">{t("shrinkage.gainDetected")}</p>
             <p className="text-xl font-bold text-emerald-400 tabular-nums">{money(summary.gainValue)}</p>
-            <p className="text-[10px] text-zinc-600 mt-1">Over-stocked items</p>
+            <p className="text-[10px] text-zinc-600 mt-1">{t("shrinkage.overStocked")}</p>
           </CardContent>
         </Card>
         <Card className="bg-zinc-900 border-zinc-800">
           <CardContent className="p-4">
-            <p className="text-xs text-zinc-500 mb-1">Flagged Items</p>
+            <p className="text-xs text-zinc-500 mb-1">{t("shrinkage.flaggedItems")}</p>
             <p className="text-xl font-bold text-amber-400 tabular-nums">{summary.flagged}</p>
-            <p className="text-[10px] text-zinc-600 mt-1">Need investigation</p>
+            <p className="text-[10px] text-zinc-600 mt-1">{t("shrinkage.needInvestigation")}</p>
           </CardContent>
         </Card>
       </div>
@@ -127,9 +135,9 @@ function ShrinkageBody() {
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold text-white">Stock Count Sheet</h2>
+              <h2 className="text-lg font-semibold text-white">{t("shrinkage.countSheetTitle")}</h2>
               <p className="text-xs text-zinc-400 mt-1">
-                Enter what you actually counted. The system shows what should be there based on deliveries and recipes.
+                {t("shrinkage.countSheetDesc")}
               </p>
             </div>
             <div className="flex gap-2">
@@ -138,13 +146,13 @@ function ShrinkageBody() {
                 variant="outline"
                 className="border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10"
               >
-                Fill Demo Counts
+                {t("shrinkage.fillDemoCounts")}
               </Button>
               <Button
                 onClick={handleSaveCount}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white"
               >
-                Save Count
+                {t("shrinkage.saveCount")}
               </Button>
             </div>
           </div>
@@ -158,7 +166,7 @@ function ShrinkageBody() {
               className="w-4 h-4 accent-emerald-500"
             />
             <label htmlFor="applyToStock" className="text-sm text-zinc-300">
-              Update system stock to match counted values
+              {t("shrinkage.applyToStock")}
             </label>
           </div>
 
@@ -166,12 +174,12 @@ function ShrinkageBody() {
             <table className="w-full min-w-[700px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground border-b border-white/10">
-                  <th className="pb-3 font-medium">Ingredient</th>
-                  <th className="pb-3 text-right font-medium">Expected</th>
-                  <th className="pb-3 text-right font-medium">Counted</th>
-                  <th className="pb-3 text-right font-medium">Variance</th>
-                  <th className="pb-3 text-right font-medium">Value</th>
-                  <th className="pb-3 text-center font-medium">Status</th>
+                  <th className="pb-3 font-medium">{t("shrinkage.colIngredient")}</th>
+                  <th className="pb-3 text-right font-medium">{t("shrinkage.colExpected")}</th>
+                  <th className="pb-3 text-right font-medium">{t("shrinkage.colCounted")}</th>
+                  <th className="pb-3 text-right font-medium">{t("shrinkage.colVariance")}</th>
+                  <th className="pb-3 text-right font-medium">{t("shrinkage.colValue")}</th>
+                  <th className="pb-3 text-center font-medium">{t("shrinkage.colStatus")}</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums text-zinc-200">
@@ -203,7 +211,7 @@ function ShrinkageBody() {
                       <td className="py-3 text-center">
                         <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium", severityColor(item.v.severity))}>
                           {item.v.severity === "ok" ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
-                          {item.v.severity.toUpperCase()}
+                          {severityLabel(item.v.severity)}
                         </span>
                       </td>
                     </tr>
@@ -219,23 +227,23 @@ function ShrinkageBody() {
       {pastSessions.length > 0 && (
         <Card className="bg-zinc-900 border-zinc-800">
           <CardContent className="p-6">
-            <h2 className="text-lg font-semibold text-white mb-4">Past Stock Counts</h2>
+            <h2 className="text-lg font-semibold text-white mb-4">{t("shrinkage.pastCountsTitle")}</h2>
             <div className="space-y-2">
               {pastSessions.slice(0, 5).map((session) => (
                 <div key={session.id} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
                   <div>
                     <p className="text-sm font-medium text-white">
-                      {new Date(session.at).toLocaleDateString()} at {new Date(session.at).toLocaleTimeString()}
+                      {new Date(session.at).toLocaleDateString()} · {new Date(session.at).toLocaleTimeString()}
                     </p>
-                    <p className="text-xs text-zinc-500">{session.items} items counted</p>
+                    <p className="text-xs text-zinc-500">{t("shrinkage.itemsCounted").replace("{count}", String(session.items))}</p>
                   </div>
                   <div className="flex items-center gap-4 text-sm">
                     <div className="text-right">
-                      <p className="text-xs text-zinc-500">Loss</p>
+                      <p className="text-xs text-zinc-500">{t("shrinkage.lossLabel")}</p>
                       <p className="font-semibold text-red-400 tabular-nums">{money(session.lossValue)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-zinc-500">Flagged</p>
+                      <p className="text-xs text-zinc-500">{t("shrinkage.flaggedLabel")}</p>
                       <p className="font-semibold text-amber-400 tabular-nums">{session.flagged}</p>
                     </div>
                   </div>

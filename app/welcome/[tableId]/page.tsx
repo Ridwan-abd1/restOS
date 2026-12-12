@@ -4,8 +4,10 @@ import { useParams, useRouter } from "next/navigation";
 import { Utensils, ArrowRight, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function WelcomePage() {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const tableId = (params?.tableId as string) || "T1";
@@ -28,7 +30,7 @@ export default function WelcomePage() {
             Resto OS
           </h1>
           <p className="text-zinc-400 text-lg">
-            Welcome to our restaurant
+            {t("welcome.title")}
           </p>
         </div>
 
@@ -37,10 +39,10 @@ export default function WelcomePage() {
           <CardContent className="p-6 flex flex-col items-center gap-4">
             <div className="flex items-center gap-2 text-zinc-400">
               <QrCode className="w-5 h-5" />
-              <span className="text-sm uppercase tracking-wider">You are seated at</span>
+              <span className="text-sm uppercase tracking-wider">{t("welcome.seated")}</span>
             </div>
             <div className="text-5xl font-black text-emerald-400">
-              Table {tableId}
+              {t("welcome.tableNumber").replace("{tableId}", tableId)}
             </div>
           </CardContent>
         </Card>
@@ -50,12 +52,12 @@ export default function WelcomePage() {
           onClick={handleStartOrder}
           className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-bold shadow-lg shadow-emerald-900/50 transition-all hover:scale-[1.02]"
         >
-          View Menu & Order
+          {t("welcome.viewMenuOrder")}
           <ArrowRight className="w-5 h-5 ml-2" />
         </Button>
 
         <p className="text-xs text-zinc-600 pt-4">
-          Scan the QR code on your table to order anytime.
+          {t("welcome.scanHint")}
         </p>
       </div>
     </div>

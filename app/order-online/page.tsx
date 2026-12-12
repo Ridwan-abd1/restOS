@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { storage, type MenuItem } from "@/lib/storage";
 import { formatMoney } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 interface CartItem {
   id: number;
@@ -23,6 +24,14 @@ interface CartItem {
 type PaymentMethod = "cash" | "momo" | "airtel";
 
 export default function OnlineOrderPage() {
+  const { t } = useI18n();
+  // Category is a closed enum stored in English; translate for display only.
+  const catLabel = (c: string) => {
+    const k = `menu.cat.${c.toLowerCase()}`;
+    const v = t(k);
+    return v === k ? c : v;
+  };
+
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -105,7 +114,7 @@ export default function OnlineOrderPage() {
       setDeliveryAddress("");
     } catch (error) {
       console.error("Error:", error);
-      alert("Error placing order");
+      alert(t("online.errorPlacing"));
     } finally {
       setIsSubmitting(false);
     }
@@ -120,28 +129,30 @@ export default function OnlineOrderPage() {
             <CheckCircle2 className="w-12 h-12 text-emerald-400" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-white">Order Placed!</h1>
+            <h1 className="text-3xl font-bold text-white">{t("online.orderPlaced")}</h1>
             <p className="text-zinc-400 mt-2">
-              Your order <span className="text-emerald-400 font-bold">#{orderConfirmed}</span> is being prepared.
+              {t("online.yourOrderPrefix")}
+              <span className="text-emerald-400 font-bold">#{orderConfirmed}</span>
+              {t("online.preparingSuffix")}
             </p>
           </div>
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 text-left space-y-2">
             <p className="text-sm text-zinc-400 flex items-center gap-2">
-              <Package className="w-4 h-4 text-emerald-400" /> Delivery to your address
+              <Package className="w-4 h-4 text-emerald-400" /> {t("online.deliveryToAddress")}
             </p>
             <p className="text-sm text-zinc-400 flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-emerald-400" />
-              {paymentMethod === "cash" ? "Pay on delivery" : paymentMethod === "momo" ? "MTN Mobile Money" : "Airtel Money"}
+              {paymentMethod === "cash" ? t("online.payOnDelivery") : paymentMethod === "momo" ? t("online.momo") : t("online.airtel")}
             </p>
             <p className="text-sm text-zinc-400 flex items-center gap-2">
-              <Phone className="w-4 h-4 text-emerald-400" /> We will call you to confirm
+              <Phone className="w-4 h-4 text-emerald-400" /> {t("online.weWillCall")}
             </p>
           </div>
           <Button
             onClick={() => setOrderConfirmed(null)}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white h-12"
           >
-            Order More
+            {t("online.orderMore")}
           </Button>
         </div>
       </div>
@@ -154,12 +165,12 @@ export default function OnlineOrderPage() {
       <div className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 py-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Order Online</h1>
-            <p className="text-xs text-zinc-500">Delivered fresh to your door</p>
+            <h1 className="text-2xl font-bold text-white">{t("online.title")}</h1>
+            <p className="text-xs text-zinc-500">{t("online.subtitle")}</p>
           </div>
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            <span>Delivering now</span>
+            <span>{t("online.deliveringNow")}</span>
           </div>
         </div>
       </div>
@@ -179,7 +190,7 @@ export default function OnlineOrderPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-white truncate">{item.name}</h3>
-                  <p className="text-xs text-zinc-500 mt-0.5">{item.category}</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">{catLabel(item.category)}</p>
                   <p className="text-emerald-400 font-bold mt-1">{formatMoney(item.price)}</p>
                 </div>
               </CardContent>
@@ -188,7 +199,7 @@ export default function OnlineOrderPage() {
         </div>
         {visibleItems.length === 0 && (
           <div className="text-center py-12 text-zinc-500">
-            <p>Menu is loading or currently unavailable.</p>
+            <p>{t("common.menuLoadingOrUnavailable")}</p>
           </div>
         )}
       </div>
@@ -200,7 +211,7 @@ export default function OnlineOrderPage() {
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-2xl shadow-emerald-900/50 px-6 py-4 flex items-center gap-3 font-semibold"
         >
           <ShoppingBag className="w-5 h-5" />
-          <span>View Order</span>
+          <span>{t("common.viewOrder")}</span>
           <span className="bg-emerald-500 rounded-full px-2 py-0.5 text-sm">{totalItems}</span>
           <span className="font-bold">{formatMoney(total)}</span>
         </button>
@@ -213,7 +224,7 @@ export default function OnlineOrderPage() {
           <div className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 border-t border-zinc-800 rounded-t-3xl max-h-[92vh] flex flex-col">
             {/* Header */}
             <div className="p-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
-              <h2 className="text-lg font-bold text-white">Your Order</h2>
+              <h2 className="text-lg font-bold text-white">{t("common.yourOrder")}</h2>
               <button onClick={() => setIsCartOpen(false)} className="text-zinc-400 hover:text-white">
                 <X className="w-6 h-6" />
               </button>
@@ -222,7 +233,7 @@ export default function OnlineOrderPage() {
             {/* Items */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
-                <p className="text-center text-zinc-500 py-8">Your cart is empty</p>
+                <p className="text-center text-zinc-500 py-8">{t("menu.emptyCart")}</p>
               ) : (
                 cart.map((item) => (
                   <div key={item.id} className="bg-zinc-950 border border-zinc-800 rounded-lg p-3">
@@ -259,7 +270,7 @@ export default function OnlineOrderPage() {
                                 setEditingNotesId(null);
                               }
                             }}
-                            placeholder="e.g., extra spicy, no onions..."
+                            placeholder={t("online.notesPlaceholder")}
                             className="w-full bg-zinc-900 border border-zinc-700 rounded-md px-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
                             rows={2}
                           />
@@ -273,7 +284,7 @@ export default function OnlineOrderPage() {
                       ) : (
                         <button onClick={() => setEditingNotesId(item.id)} className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-emerald-400 transition-colors">
                           <MessageSquare className="w-3 h-3" />
-                          <span>Add special instructions</span>
+                          <span>{t("common.addSpecialInstructions")}</span>
                         </button>
                       )}
                     </div>
@@ -285,7 +296,7 @@ export default function OnlineOrderPage() {
               {cart.length > 0 && (
                 <div className="space-y-4 pt-4 border-t border-zinc-800">
                   <h3 className="font-semibold text-white flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-emerald-400" /> Delivery Details
+                    <MapPin className="w-4 h-4 text-emerald-400" /> {t("online.deliveryDetails")}
                   </h3>
 
                   <div className="space-y-3">
@@ -294,7 +305,7 @@ export default function OnlineOrderPage() {
                       <Input
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        placeholder="Your full name"
+                        placeholder={t("online.namePlaceholder")}
                         className="bg-zinc-950 border-zinc-800 text-white pl-10"
                       />
                     </div>
@@ -303,7 +314,7 @@ export default function OnlineOrderPage() {
                       <Input
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
-                        placeholder="Phone number (e.g., 078xxxxxxx)"
+                        placeholder={t("online.phonePlaceholder")}
                         type="tel"
                         className="bg-zinc-950 border-zinc-800 text-white pl-10"
                       />
@@ -313,7 +324,7 @@ export default function OnlineOrderPage() {
                       <textarea
                         value={deliveryAddress}
                         onChange={(e) => setDeliveryAddress(e.target.value)}
-                        placeholder="Delivery address (e.g., Kacyiru, near Utexrwa)"
+                        placeholder={t("online.addressPlaceholder")}
                         className="w-full bg-zinc-950 border border-zinc-800 rounded-md pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
                         rows={2}
                       />
@@ -323,7 +334,7 @@ export default function OnlineOrderPage() {
                   {/* Payment Method */}
                   <div>
                     <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-emerald-400" /> Payment Method
+                      <CreditCard className="w-4 h-4 text-emerald-400" /> {t("online.paymentMethod")}
                     </h4>
                     <div className="grid grid-cols-1 gap-2">
                       <button
@@ -336,8 +347,8 @@ export default function OnlineOrderPage() {
                       >
                         <Banknote className={`w-5 h-5 ${paymentMethod === "cash" ? "text-emerald-400" : "text-zinc-500"}`} />
                         <div>
-                          <p className={`text-sm font-semibold ${paymentMethod === "cash" ? "text-emerald-400" : "text-zinc-300"}`}>Cash on Delivery</p>
-                          <p className="text-xs text-zinc-500">Pay when your food arrives</p>
+                          <p className={`text-sm font-semibold ${paymentMethod === "cash" ? "text-emerald-400" : "text-zinc-300"}`}>{t("online.cashOnDelivery")}</p>
+                          <p className="text-xs text-zinc-500">{t("online.cashOnDeliveryDesc")}</p>
                         </div>
                       </button>
                       <button
@@ -350,8 +361,8 @@ export default function OnlineOrderPage() {
                       >
                         <Smartphone className={`w-5 h-5 ${paymentMethod === "momo" ? "text-emerald-400" : "text-zinc-500"}`} />
                         <div>
-                          <p className={`text-sm font-semibold ${paymentMethod === "momo" ? "text-emerald-400" : "text-zinc-300"}`}>MTN Mobile Money</p>
-                          <p className="text-xs text-zinc-500">We will send a payment request</p>
+                          <p className={`text-sm font-semibold ${paymentMethod === "momo" ? "text-emerald-400" : "text-zinc-300"}`}>{t("online.momo")}</p>
+                          <p className="text-xs text-zinc-500">{t("online.paymentRequest")}</p>
                         </div>
                       </button>
                       <button
@@ -364,8 +375,8 @@ export default function OnlineOrderPage() {
                       >
                         <Smartphone className={`w-5 h-5 ${paymentMethod === "airtel" ? "text-emerald-400" : "text-zinc-500"}`} />
                         <div>
-                          <p className={`text-sm font-semibold ${paymentMethod === "airtel" ? "text-emerald-400" : "text-zinc-300"}`}>Airtel Money</p>
-                          <p className="text-xs text-zinc-500">We will send a payment request</p>
+                          <p className={`text-sm font-semibold ${paymentMethod === "airtel" ? "text-emerald-400" : "text-zinc-300"}`}>{t("online.airtel")}</p>
+                          <p className="text-xs text-zinc-500">{t("online.paymentRequest")}</p>
                         </div>
                       </button>
                     </div>
@@ -378,15 +389,15 @@ export default function OnlineOrderPage() {
             <div className="border-t border-zinc-800 p-4 space-y-3 shrink-0">
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Subtotal</span>
+                  <span>{t("pos.subtotal")}</span>
                   <span>{formatMoney(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Delivery Fee</span>
+                  <span>{t("online.deliveryFee")}</span>
                   <span>{formatMoney(deliveryFee)}</span>
                 </div>
                 <div className="flex justify-between text-lg font-bold pt-2 border-t border-zinc-800 text-white">
-                  <span>Total</span>
+                  <span>{t("common.total")}</span>
                   <span className="text-emerald-400">{formatMoney(total)}</span>
                 </div>
               </div>
@@ -396,10 +407,10 @@ export default function OnlineOrderPage() {
                 className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting
-                  ? "Placing Order..."
+                  ? t("online.placing")
                   : !canSubmit
-                  ? "Fill in your details to order"
-                  : `Place Delivery Order • ${formatMoney(total)}`}
+                  ? t("online.fillDetails")
+                  : t("online.placeOrder").replace("{total}", formatMoney(total))}
               </Button>
             </div>
           </div>

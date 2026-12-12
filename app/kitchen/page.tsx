@@ -6,16 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { storage, type Order } from "@/lib/storage";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
-function getTimeAgo(timestamp: string): string {
-  const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 60000);
-  if (minutes < 1) return "Just now";
-  if (minutes === 1) return "1 min ago";
-  return `${minutes} mins ago`;
-}
-
-function getOrderAge(timestamp: string): "fresh" | "warning" | "urgent" {
-  const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 60000);
+// Pure — takes currentTime as a param instead of calling Date.now() internally.
+function getOrderAge(timestamp: string, currentTime: number): "fresh" | "warning" | "urgent" {
+  const minutes = Math.floor((currentTime - new Date(timestamp).getTime()) / 60000);
   if (minutes < 5) return "fresh";
   if (minutes < 10) return "warning";
   return "urgent";
@@ -43,7 +38,9 @@ function EmptyState({ msg }: { msg: string }) {
 }
 
 export default function KitchenDisplay() {
+  const { t } = useI18n();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [now, setNow] = useState<number>(0);
 
   useEffect(() => {
     const loadData = () => {
@@ -52,6 +49,7 @@ export default function KitchenDisplay() {
         .filter((o) => ["new", "cooking", "ready"].includes(o.status))
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       setOrders(activeOrders);
+      setNow(Date.now());
     };
     loadData();
     const interval = setInterval(loadData, 1000);
@@ -70,8 +68,24 @@ export default function KitchenDisplay() {
     storage.deleteOrder(orderId);
   };
 
+  // Pure — no Date.now() call, only arithmetic against `currentTime`.
+  const getTimeAgo = (timestamp: string, currentTime: number): string => {
+    const minutes = Math.floor((currentTime - new Date(timestamp).getTime()) / 60000);
+    if (minutes < 1) return t("kitchen.justNow");
+    if (minutes === 1) return t("kitchen.minAgo");
+    return `${minutes} ${t("kitchen.minsAgo")}`;
+  };
+
+  const typeLabel = (type: string): string => {
+    if (type.startsWith("table-")) return t("orders.dineIn");
+    if (type === "dine-in") return t("orders.dineIn");
+    if (type === "delivery") return t("orders.delivery");
+    if (type === "takeaway") return t("orders.takeaway");
+    return type;
+  };
+
   const renderOrderCard = (order: Order) => {
-    const age = getOrderAge(order.created_at);
+    const age = getOrderAge(order.created_at, now);
     const borderColor = {
       fresh: "border-zinc-800",
       warning: "border-amber-500",
@@ -91,12 +105,12 @@ export default function KitchenDisplay() {
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-2xl font-bold text-white">#{order.order_number}</span>
                 <Badge variant="outline" className={badgeColor}>
-                  {order.type}
+                  {typeLabel(order.type)}
                 </Badge>
               </div>
               <p className="text-xs text-zinc-500 flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                {getTimeAgo(order.created_at)}
+                {getTimeAgo(order.created_at, now)}
               </p>
             </div>
           </div>
@@ -117,7 +131,7 @@ export default function KitchenDisplay() {
             ))}
             </div>
           <div className="text-sm text-zinc-400 mb-4">
-            Total: <span className="font-bold text-emerald-400">${order.total.toFixed(2)}</span>
+            {t("common.total")}: <span className="font-bold text-emerald-400">${order.total.toFixed(2)}</span>
           </div>
           <div className="space-y-2">
             {order.status === "new" && (
@@ -126,7 +140,7 @@ export default function KitchenDisplay() {
                 className="w-full bg-amber-600 hover:bg-amber-700 text-white"
               >
                 <ChefHat className="w-4 h-4 mr-2" />
-                Start Cooking
+                {t("kitchen.startCooking")}
               </Button>
             )}
             {order.status === "cooking" && (
@@ -135,7 +149,7 @@ export default function KitchenDisplay() {
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
               >
                 <CheckCircle2 className="w-4 h-4 mr-2" />
-                Mark Ready
+                {t("kitchen.markReady")}
               </Button>
             )}
             {order.status === "ready" && (
@@ -143,7 +157,7 @@ export default function KitchenDisplay() {
                 onClick={() => completeOrder(order.id)}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white"
               >
-                Complete Order
+                {t("kitchen.completeOrder")}
               </Button>
             )}
           </div>
@@ -157,29 +171,29 @@ export default function KitchenDisplay() {
       <div className="bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <ChefHat className="w-6 h-6 text-amber-400" />
-          <h1 className="text-xl font-bold">Kitchen Display</h1>
+          <h1 className="text-xl font-bold">{t("kitchen.title")}</h1>
         </div>
         <div className="flex items-center gap-4 text-sm">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            <span className="text-zinc-400">Live</span>
+            <span className="text-zinc-400">{t("kitchen.live")}</span>
           </div>
-          <div className="text-zinc-400">{orders.length} active orders</div>
+          <div className="text-zinc-400">{orders.length} {t("kitchen.activeOrders")}</div>
         </div>
       </div>
 
       <div className="flex-1 flex gap-4 p-6 overflow-hidden">
-        <Column title="New Orders" count={newOrders.length} color="bg-blue-400">
+        <Column title={t("kitchen.newOrders")} count={newOrders.length} color="bg-blue-400">
           {newOrders.map(renderOrderCard)}
-          {newOrders.length === 0 && <EmptyState msg="No new orders" />}
+          {newOrders.length === 0 && <EmptyState msg={t("kitchen.noNewOrders")} />}
         </Column>
-        <Column title="Cooking" count={cookingOrders.length} color="bg-amber-400">
+        <Column title={t("kitchen.cooking")} count={cookingOrders.length} color="bg-amber-400">
           {cookingOrders.map(renderOrderCard)}
-          {cookingOrders.length === 0 && <EmptyState msg="No orders cooking" />}
+          {cookingOrders.length === 0 && <EmptyState msg={t("kitchen.noCooking")} />}
         </Column>
-        <Column title="Ready" count={readyOrders.length} color="bg-emerald-400">
+        <Column title={t("kitchen.ready")} count={readyOrders.length} color="bg-emerald-400">
           {readyOrders.map(renderOrderCard)}
-          {readyOrders.length === 0 && <EmptyState msg="No orders ready" />}
+          {readyOrders.length === 0 && <EmptyState msg={t("kitchen.noReady")} />}
         </Column>
       </div>
     </div>

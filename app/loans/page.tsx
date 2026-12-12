@@ -8,11 +8,23 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { getLoans, markLoanPaid, markLoanUnpaid, type Loan } from "@/lib/loans";
 import { formatMoney, formatDateTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 type SortKey = "newest" | "oldest" | "amount-high" | "amount-low";
 type FilterKey = "all" | "unpaid" | "paid";
 
 export default function LoansPage() {
+  const { t } = useI18n();
+
+  const filterLabel = (f: FilterKey) =>
+    f === "all" ? t("common.all") : f === "unpaid" ? t("common.unpaid") : t("common.paid");
+
+  const sortLabel = (k: SortKey) =>
+    k === "newest" ? t("loans.sortNewest")
+    : k === "oldest" ? t("loans.sortOldest")
+    : k === "amount-high" ? t("loans.sortAmountHigh")
+    : t("loans.sortAmountLow");
+
   const [loans, setLoans] = useState<Loan[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -74,7 +86,7 @@ export default function LoansPage() {
   if (!isLoaded) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center">
-        <p className="text-zinc-500">Loading loans...</p>
+        <p className="text-zinc-500">{t("loans.loading")}</p>
       </div>
     );
   }
@@ -88,8 +100,8 @@ export default function LoansPage() {
             <HandCoins className="w-7 h-7 text-amber-400" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-white">Loans & Credits</h1>
-            <p className="text-zinc-400 mt-1">Customers who ate now and will pay later. Tick green when they settle up.</p>
+            <h1 className="text-3xl font-bold text-white">{t("loans.title")}</h1>
+            <p className="text-zinc-400 mt-1">{t("loans.subtitle")}</p>
           </div>
         </div>
 
@@ -97,20 +109,22 @@ export default function LoansPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="bg-zinc-900 border-zinc-800 border-red-500/30">
             <CardContent className="p-5">
-              <p className="text-sm text-zinc-400">Outstanding (unpaid)</p>
+              <p className="text-sm text-zinc-400">{t("loans.outstanding")}</p>
               <p className="text-2xl font-bold text-red-400 mt-1">{formatMoney(totalOutstanding)}</p>
-              <p className="text-xs text-zinc-500 mt-1">{unpaidCount} unpaid loan{unpaidCount === 1 ? "" : "s"}</p>
+              <p className="text-xs text-zinc-500 mt-1">
+                {t(unpaidCount === 1 ? "loans.unpaidCountOne" : "loans.unpaidCountMany").replace("{count}", String(unpaidCount))}
+              </p>
             </CardContent>
           </Card>
           <Card className="bg-zinc-900 border-zinc-800 border-emerald-500/30">
             <CardContent className="p-5">
-              <p className="text-sm text-zinc-400">Collected (paid)</p>
+              <p className="text-sm text-zinc-400">{t("loans.collected")}</p>
               <p className="text-2xl font-bold text-emerald-400 mt-1">{formatMoney(totalCollected)}</p>
             </CardContent>
           </Card>
           <Card className="bg-zinc-900 border-zinc-800">
             <CardContent className="p-5">
-              <p className="text-sm text-zinc-400">Total loans recorded</p>
+              <p className="text-sm text-zinc-400">{t("loans.totalRecorded")}</p>
               <p className="text-2xl font-bold text-white mt-1">{loans.length}</p>
             </CardContent>
           </Card>
@@ -121,7 +135,7 @@ export default function LoansPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
             <Input
-              placeholder="Search by customer name or phone..."
+              placeholder={t("loans.searchPlaceholder")}
               className="pl-10 h-11 bg-zinc-900 border-zinc-800 text-white"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -137,7 +151,7 @@ export default function LoansPage() {
                   filterKey === f ? "bg-emerald-600 border-emerald-600 text-white" : "bg-zinc-900 border-zinc-800 text-zinc-300"
                 }`}
               >
-                {f}
+                {filterLabel(f)}
               </Button>
             ))}
           </div>
@@ -146,10 +160,10 @@ export default function LoansPage() {
             onChange={(e) => setSortKey(e.target.value as SortKey)}
             className="h-11 bg-zinc-900 border border-zinc-800 rounded-md px-3 text-sm text-white outline-none"
           >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="amount-high">Amount: high → low</option>
-            <option value="amount-low">Amount: low → high</option>
+            <option value="newest">{sortLabel("newest")}</option>
+            <option value="oldest">{sortLabel("oldest")}</option>
+            <option value="amount-high">{sortLabel("amount-high")}</option>
+            <option value="amount-low">{sortLabel("amount-low")}</option>
           </select>
         </div>
 
@@ -157,7 +171,7 @@ export default function LoansPage() {
         {filtered.length === 0 ? (
           <div className="text-center py-16 text-zinc-500">
             <HandCoins className="w-12 h-12 mx-auto mb-3 opacity-40" />
-            <p>{loans.length === 0 ? "No loans recorded yet." : "No loans match your search/filter."}</p>
+            <p>{loans.length === 0 ? t("loans.empty") : t("loans.noMatches")}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -182,7 +196,7 @@ export default function LoansPage() {
                               : "bg-red-500/10 text-red-400 border-red-500/50"
                           }
                         >
-                          {loan.is_paid ? "Paid" : "Unpaid"}
+                          {t(loan.is_paid ? "common.paid" : "common.unpaid")}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-4 mt-1 text-xs text-zinc-500 flex-wrap">
@@ -190,7 +204,7 @@ export default function LoansPage() {
                           <Clock className="w-3 h-3" /> {formatDateTime(loan.loan_date)}
                         </span>
                         <span className="flex items-center gap-1">
-                          <ShoppingBag className="w-3 h-3" /> Order #{loan.order_number}
+                          <ShoppingBag className="w-3 h-3" /> {t("loans.orderLabel").replace("{order}", String(loan.order_number))}
                         </span>
                         {loan.customer_phone && (
                           <span className="flex items-center gap-1">
@@ -219,14 +233,14 @@ export default function LoansPage() {
                           onClick={() => handleTogglePaid(loan.id, true)}
                           className="border-zinc-700 text-zinc-400 hover:bg-zinc-800 gap-2"
                         >
-                          <RotateCcw className="w-4 h-4" /> Mark Unpaid
+                          <RotateCcw className="w-4 h-4" /> {t("loans.markUnpaid")}
                         </Button>
                       ) : (
                         <Button
                           onClick={() => handleTogglePaid(loan.id, false)}
                           className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
                         >
-                          <CheckCircle2 className="w-4 h-4" /> Mark as Paid
+                          <CheckCircle2 className="w-4 h-4" /> {t("loans.markPaid")}
                         </Button>
                       )}
                     </div>

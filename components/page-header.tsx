@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 type IconType = ComponentType<{ className?: string }>;
 
@@ -36,7 +39,7 @@ export function PageHeader({
   icon: Icon,
   actions,
   backHref,
-  backLabel = "Back",
+  backLabel,
   narrow = false,
 }: {
   title: string;
@@ -49,6 +52,9 @@ export function PageHeader({
   backLabel?: string;
   narrow?: boolean;
 }) {
+  const { t } = useI18n();
+  const resolvedBackLabel = backLabel ?? t("common.back");
+
   return (
     <header
       className={cn(
@@ -69,7 +75,7 @@ export function PageHeader({
               className="mb-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-white"
             >
               <ArrowLeft className="size-4" />
-              {backLabel}
+              {resolvedBackLabel}
             </Link>
           )}
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">{title}</h1>

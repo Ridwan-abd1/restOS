@@ -8,8 +8,10 @@ import { generateDemoData, clearAllData } from "@/lib/seed";
 import { storage } from "@/lib/storage";
 import { formatMoney } from "@/lib/format";
 import { useMounted } from "@/lib/use-mounted";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function AdminDataPage() {
+  const { t } = useI18n();
   const mounted = useMounted();
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -38,10 +40,10 @@ export default function AdminDataPage() {
         <div>
           <h1 className="text-3xl font-bold text-white flex items-center gap-3">
             <Database className="w-8 h-8 text-emerald-400" />
-            Data Management
+            {t("data.title")}
           </h1>
           <p className="text-zinc-400 mt-1">
-            Load realistic demo data for presentations, or clear everything to start fresh.
+            {t("data.subtitle")}
           </p>
         </div>
 
@@ -50,24 +52,24 @@ export default function AdminDataPage() {
           <CardContent className="p-6">
             <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-              Current State
+              {t("data.currentState")}
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
-              <Stat label="Menu Items" value={menu.length} />
-              <Stat label="Ingredients" value={ingredients.length} />
-              <Stat label="Suppliers" value={suppliers.length} />
-              <Stat label="Orders" value={orders.length} />
-              <Stat label="Purchases" value={purchases.length} />
+              <Stat label={t("data.statMenuItems")} value={menu.length} />
+              <Stat label={t("data.statIngredients")} value={ingredients.length} />
+              <Stat label={t("data.statSuppliers")} value={suppliers.length} />
+              <Stat label={t("data.statOrders")} value={orders.length} />
+              <Stat label={t("data.statPurchases")} value={purchases.length} />
             </div>
             <div className="mt-4 pt-4 border-t border-zinc-800 grid grid-cols-2 gap-4 text-sm">
               <div>
-                <p className="text-zinc-500">Total Revenue</p>
+                <p className="text-zinc-500">{t("data.totalRevenue")}</p>
                 <p className="text-lg font-bold text-emerald-400 tabular-nums">
                   {mounted ? formatMoney(totalRevenue) : "RWF 0"}
                 </p>
               </div>
               <div>
-                <p className="text-zinc-500">Total Spending</p>
+                <p className="text-zinc-500">{t("data.totalSpending")}</p>
                 <p className="text-lg font-bold text-amber-400 tabular-nums">
                   {mounted ? formatMoney(totalSpending) : "RWF 0"}
                 </p>
@@ -85,22 +87,21 @@ export default function AdminDataPage() {
                   <Download className="w-6 h-6 text-emerald-400" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-white">Load Demo Data</h3>
+                  <h3 className="text-lg font-semibold text-white">{t("data.loadDemoTitle")}</h3>
                   <p className="text-sm text-zinc-400 mt-1">
-                    Fills the system with 30 days of realistic orders, purchases, ingredient stock,
-                    supplier bills (some unpaid), and price rises. Same data every time (seed 20261204).
+                    {t("data.loadDemoDesc")}
                   </p>
                   <div className="mt-3 space-y-1 text-xs text-zinc-500">
-                    <p>• ~950 orders with realistic weekday/hour patterns</p>
-                    <p>• 10 suppliers with weekly deliveries</p>
-                    <p>• Ingredient prices rose in the last 12 days</p>
-                    <p>• 3 live orders so the kitchen screen isnt empty</p>
+                    <p>{t("data.loadDemoBullet1")}</p>
+                    <p>{t("data.loadDemoBullet2")}</p>
+                    <p>{t("data.loadDemoBullet3")}</p>
+                    <p>{t("data.loadDemoBullet4")}</p>
                   </div>
                   <Button
                     onClick={handleSeed}
                     className="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
-                    Load Demo Data
+                    {t("data.loadDemoButton")}
                   </Button>
                 </div>
               </div>
@@ -114,21 +115,20 @@ export default function AdminDataPage() {
                   <Trash2 className="w-6 h-6 text-red-400" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-white">Clear All Data</h3>
+                  <h3 className="text-lg font-semibold text-white">{t("data.clearTitle")}</h3>
                   <p className="text-sm text-zinc-400 mt-1">
-                    Permanently delete everything: orders, purchases, ingredients, suppliers,
-                    menu items, stock counts, cash settings. This cannot be undone.
+                    {t("data.clearDesc")}
                   </p>
                   <div className="mt-3 flex items-start gap-2 text-xs text-amber-400/80 bg-amber-500/5 p-2 rounded">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>Use this before a demo so the numbers you show are predictable.</span>
+                    <span>{t("data.clearWarn")}</span>
                   </div>
                   <Button
                     onClick={handleClear}
                     variant="outline"
                     className="w-full mt-4 border-red-500/50 text-red-400 hover:bg-red-500/10"
                   >
-                    Clear All Data
+                    {t("data.clearButton")}
                   </Button>
                 </div>
               </div>
@@ -141,10 +141,8 @@ export default function AdminDataPage() {
           <CardContent className="p-4 flex items-start gap-3 text-sm">
             <AlertCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div className="text-zinc-400">
-              <span className="text-white font-semibold">Tip:</span> Before a demo, click{" "}
-              <span className="text-emerald-400">Clear All Data</span>, then{" "}
-              <span className="text-emerald-400">Load Demo Data</span>. You will always get the
-              same numbers, so you can rehearse exactly what you will say.
+              <span className="text-white font-semibold">{t("data.tipLabel")}</span>{" "}
+              {t("data.tipText")}
             </div>
           </CardContent>
         </Card>

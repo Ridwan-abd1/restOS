@@ -9,6 +9,18 @@ import { storage, type MenuItem, type Ingredient } from "@/lib/storage";
 import { formatDateTime } from "@/lib/format";
 import { statusBadgeColor } from "@/lib/availability";
 import { PublicLocaleToggle } from "@/components/public-locale-toggle";
+import { useI18n } from "@/lib/i18n/use-i18n";
+
+// Category keys stay English (used as state/DB values); only display is translated.
+const CATEGORY_KEY: Record<string, string> = {
+  All: "menu.cat.all",
+  Mains: "menu.cat.mains",
+  Sides: "menu.cat.sides",
+  Drinks: "menu.cat.drinks",
+  Desserts: "menu.cat.desserts",
+  Starters: "menu.cat.starters",
+};
+const catKey = (c: string) => CATEGORY_KEY[c] ?? c;
 
 // ─────────────────────────────────────────────────────────────
 // Hook: Live Countdown + auto-flip to Available at zero
@@ -19,6 +31,7 @@ function useDelayedCountdown(
   lastChange: string | undefined,
   onExpire?: () => void
 ) {
+  const { t } = useI18n();
   const [timeLeft, setTimeLeft] = useState("");
   const expiredRef = useRef(false);
   const onExpireRef = useRef(onExpire);
@@ -31,8 +44,8 @@ function useDelayedCountdown(
     expiredRef.current = false;
 
     if (status !== "delayed" || !prepMinutes || !lastChange) {
-      const t = setTimeout(() => setTimeLeft(""), 0);
-      return () => clearTimeout(t);
+      const t2 = setTimeout(() => setTimeLeft(""), 0);
+      return () => clearTimeout(t2);
     }
 
     const targetTime = new Date(lastChange).getTime() + prepMinutes * 60000;
@@ -40,7 +53,7 @@ function useDelayedCountdown(
     const update = () => {
       const leftMs = Math.max(0, targetTime - Date.now());
       if (leftMs <= 0) {
-        setTimeLeft("Ready");
+        setTimeLeft(t("menu.countdownReady"));
         // Auto-flip to available once, deferred to avoid setState-in-effect warning
         if (!expiredRef.current) {
           expiredRef.current = true;
@@ -68,7 +81,7 @@ function useDelayedCountdown(
 
 // ─────────────────────────────────────────────────────────────
 // Types
-// ────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
 interface ExtendedMenuItem extends MenuItem {
   status: "available" | "delayed" | "unavailable";
 }
@@ -84,12 +97,13 @@ function DelayInput({
   value?: number;
   onCommit: (minutes: number) => void;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState(value != null ? value.toString() : "");
 
   // Keep draft in sync if the value changes externally
   useEffect(() => {
-    const t = setTimeout(() => setDraft(value != null ? value.toString() : ""), 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDraft(value != null ? value.toString() : ""), 0);
+    return () => clearTimeout(timer);
   }, [value]);
 
   const commit = () => {
@@ -106,7 +120,7 @@ function DelayInput({
     <input
       type="number"
       min="1"
-      placeholder="Min"
+      placeholder={t("menu.minPlaceholder")}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
@@ -136,6 +150,7 @@ function MenuItemCard({
     prepTime?: number
   ) => void;
 }) {
+  const { t } = useI18n();
   // When countdown hits zero → auto-flip to available (persisted to storage)
   const handleExpire = () => onUpdateStatus(item.id, "available", undefined);
 
@@ -146,7 +161,7 @@ function MenuItemCard({
     handleExpire
   );
 
-  const isReadyFlash = item.status === "delayed" && countdown === "Ready";
+  const isReadyFlash = item.status === "delayed" && countdown === t("menu.countdownReady");
 
   return (
     <Card className="bg-zinc-900 border-zinc-800 transition-colors group">
@@ -163,7 +178,7 @@ function MenuItemCard({
             <h3 className="font-semibold text-white group-hover:text-emerald-400 transition-colors">
               {item.name}
             </h3>
-            <p className="text-sm text-zinc-500 mt-1">{item.category}</p>
+            <p className="text-sm text-zinc-500 mt-1">{t(catKey(item.category))}</p>
             <p className="text-lg font-bold text-emerald-400 mt-2">
               ${item.price.toFixed(2)}
             </p>
@@ -176,13 +191,13 @@ function MenuItemCard({
                     : "text-amber-400 animate-pulse"
                 }`}
               >
-                {isReadyFlash ? "✓ Ready" : `⏱️ ${countdown || "Calculating..."}`}
+                {isReadyFlash ? t("menu.readyFlash") : `⏱️ ${countdown || t("menu.countdownCalculating")}`}
               </p>
             )}
 
             {item.recipe && item.recipe.length > 0 && (
               <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
-                <Package className="w-3 h-3" /> Recipe mapped ({item.recipe.length})
+                <Package className="w-3 h-3" /> {t("menu.recipeMapped").replace("{count}", String(item.recipe.length))}
               </p>
             )}
           </div>
@@ -221,9 +236,9 @@ function MenuItemCard({
                 item.status ?? "available"
               )}`}
             >
-              <option value="available">Available</option>
-              <option value="delayed">Delayed</option>
-              <option value="unavailable">86&apos;d</option>
+              <option value="available">{t("menu.statusAvailable")}</option>
+              <option value="delayed">{t("menu.statusDelayed")}</option>
+              <option value="unavailable">{t("menu.status86")}</option>
             </select>
 
             {(item.status ?? "available") === "delayed" && (
@@ -232,13 +247,13 @@ function MenuItemCard({
                   value={item.prep_time_minutes}
                   onCommit={(minutes) => onUpdateStatus(item.id, "delayed", minutes)}
                 />
-                <span className="text-[10px] text-zinc-500">min</span>
+                <span className="text-[10px] text-zinc-500">{t("menu.minSuffix")}</span>
               </div>
             )}
 
             {item.status === "unavailable" && item.last_status_change && (
               <p className="text-[10px] text-zinc-500 text-right leading-tight">
-                Sold out
+                {t("menu.soldOut")}
                 <br />
                 {formatDateTime(item.last_status_change)}
               </p>
@@ -254,6 +269,7 @@ function MenuItemCard({
 // Component: Main Menu Management Page
 // ─────────────────────────────────────────────────────────────
 export default function MenuManagement() {
+  const { t } = useI18n();
   const [menuItems, setMenuItems] = useState<ExtendedMenuItem[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -319,7 +335,7 @@ export default function MenuManagement() {
     const qty = parseFloat(selectedIngQty);
     if (isNaN(qty) || qty <= 0) return;
     if (recipe.some((r) => r.ingredient_id === selectedIngId)) {
-      alert("Ingredient already added to recipe.");
+      alert(t("menu.ingredientAlreadyAdded"));
       return;
     }
     setRecipe([...recipe, { ingredient_id: selectedIngId, quantity: qty }]);
@@ -376,13 +392,13 @@ export default function MenuManagement() {
   };
 
   const handleDelete = (id: number) => {
-    if (window.confirm("Delete this menu item?")) {
+    if (window.confirm(t("menu.deleteConfirm"))) {
       storage.deleteMenuItem(id);
       setMenuItems(menuItems.filter((item) => item.id !== id));
     }
   };
 
-  const getIngName = (id: string) => ingredients.find((i) => i.id === id)?.name || "Unknown";
+  const getIngName = (id: string) => ingredients.find((i) => i.id === id)?.name || t("menu.unknownIngredient");
   const getIngUnit = (id: string) => ingredients.find((i) => i.id === id)?.unit || "unit";
 
   return (
@@ -391,16 +407,16 @@ export default function MenuManagement() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">Menu Management</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-white">{t("menu.title")}</h1>
             <p className="text-zinc-400 mt-1">
-              Manage items, prices, availability, and recipes.
+              {t("menu.subtitle")}
             </p>
           </div>
           <Button
             onClick={() => openModal()}
             className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
           >
-            <Plus className="w-4 h-4" /> Add New Item
+            <Plus className="w-4 h-4" /> {t("menu.addNewItem")}
           </Button>
         </div>
 
@@ -409,7 +425,7 @@ export default function MenuManagement() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
             <Input
-              placeholder="Search menu items..."
+              placeholder={t("menu.searchPlaceholder")}
               className="pl-10 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-500 focus-visible:ring-emerald-500"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -427,7 +443,7 @@ export default function MenuManagement() {
                     : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:text-white"
                 }`}
               >
-                {category}
+                {t(catKey(category))}
               </Button>
             ))}
           </div>
@@ -448,7 +464,7 @@ export default function MenuManagement() {
 
         {filteredItems.length === 0 && (
           <div className="text-center py-12 text-zinc-500">
-            No menu items found. Try adjusting your search or filters.
+            {t("menu.noResults")}
           </div>
         )}
       </div>
@@ -458,22 +474,22 @@ export default function MenuManagement() {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold text-white">
-              {editingItem ? "Edit Item" : "Add New Item"}
+              {editingItem ? t("menu.editItem") : t("menu.addNewItem")}
             </h2>
 
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">Name</label>
+              <label className="text-xs text-zinc-400 block mb-1">{t("menu.nameLabel")}</label>
               <Input
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 className="bg-zinc-950 border-zinc-800 text-white"
-                placeholder="e.g., Wagyu Burger"
+                placeholder={t("menu.namePlaceholder")}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Category</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("menu.categoryLabel")}</label>
                 <select
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value)}
@@ -483,13 +499,13 @@ export default function MenuManagement() {
                     .filter((c) => c !== "All")
                     .map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {t(catKey(c))}
                       </option>
                     ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Price ($)</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("menu.priceLabel")}</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -502,7 +518,7 @@ export default function MenuManagement() {
             </div>
 
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">Icon (Emoji)</label>
+              <label className="text-xs text-zinc-400 block mb-1">{t("menu.iconLabel")}</label>
               <Input
                 value={formImage}
                 onChange={(e) => setFormImage(e.target.value)}
@@ -516,7 +532,7 @@ export default function MenuManagement() {
               <div className="flex items-center justify-between mb-3">
                 <label className="text-sm font-medium text-white flex items-center gap-2">
                   <Package className="w-4 h-4 text-emerald-400" />
-                  Track Inventory (Recipe Mapping)
+                  {t("menu.trackInventory")}
                 </label>
                 <button
                   onClick={() => setTrackInventory(!trackInventory)}
@@ -540,7 +556,7 @@ export default function MenuManagement() {
                       onChange={(e) => setSelectedIngId(e.target.value)}
                       className="flex-1 bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white"
                     >
-                      <option value="">Select Ingredient...</option>
+                      <option value="">{t("menu.selectIngredient")}</option>
                       {ingredients
                         .filter((ing) => !recipe.some((r) => r.ingredient_id === ing.id))
                         .map((ing) => (
@@ -552,7 +568,7 @@ export default function MenuManagement() {
                     <Input
                       type="number"
                       step="0.01"
-                      placeholder="Qty"
+                      placeholder={t("menu.qtyPlaceholder")}
                       value={selectedIngQty}
                       onChange={(e) => setSelectedIngQty(e.target.value)}
                       className="w-24 bg-zinc-950 border-zinc-800 text-white"
@@ -571,9 +587,9 @@ export default function MenuManagement() {
                     <div className="bg-zinc-950 rounded-lg border border-zinc-800 p-3 space-y-2 max-h-40 overflow-y-auto">
                       <div className="flex items-center justify-between mb-2">
                         <p className="text-xs text-zinc-500">
-                          Recipe ({recipe.length} ingredients):
+                          {t("menu.recipeHeader").replace("{count}", String(recipe.length))}
                         </p>
-                        <p className="text-[10px] text-emerald-400">✓ Can add more below</p>
+                        <p className="text-[10px] text-emerald-400">{t("menu.canAddMore")}</p>
                       </div>
                       {recipe.map((r, idx) => (
                         <div key={idx} className="flex items-center justify-between text-sm">
@@ -594,8 +610,7 @@ export default function MenuManagement() {
                     </div>
                   ) : (
                     <p className="text-xs text-zinc-500 italic">
-                      No ingredients added yet. Select an ingredient, enter quantity, and click +
-                      to add.
+                      {t("menu.noIngredients")}
                     </p>
                   )}
                 </div>
@@ -608,13 +623,13 @@ export default function MenuManagement() {
                 onClick={() => setIsModalOpen(false)}
                 className="flex-1 border-zinc-700 text-zinc-300"
               >
-                Cancel
+                {t("menu.cancel")}
               </Button>
               <Button
                 onClick={handleSave}
                 className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
               >
-                Save Item
+                {t("menu.save")}
               </Button>
             </div>
           </div>

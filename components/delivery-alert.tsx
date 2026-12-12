@@ -1,25 +1,22 @@
 "use client";
-
 import { useEffect, useRef, useState } from "react";
 import { X, Truck, MapPin } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { storage } from "@/lib/storage";
 import { formatRwf } from "@/lib/currency";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 type Order = ReturnType<typeof storage.getOrders>[number];
 
 export function DeliveryAlert() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [alerts, setAlerts] = useState<Order[]>([]);
   const seenRef = useRef<Set<string>>(new Set());
   const initRef = useRef(false);
 
-  // Don't show on public pages
-  if (pathname.startsWith("/driver") || pathname.startsWith("/track")) {
-    return null;
-  }
-
+  // ✅ FIX: All hooks MUST be called before any conditional returns.
   // Load seen IDs ONCE on mount
   useEffect(() => {
     if (initRef.current) return;
@@ -42,25 +39,25 @@ export function DeliveryAlert() {
       const newDeliveryOrders = orders.filter(
         (o) => o.type === "delivery" && !seen.has(o.id)
       );
-
       if (newDeliveryOrders.length > 0) {
-        // Add to seen
         for (const o of newDeliveryOrders) seen.add(o.id);
-        // Persist
         try {
           localStorage.setItem("deliveryAlertSeen", JSON.stringify([...seen]));
         } catch {
           /* storage full */
         }
-        // Show alerts
         setAlerts((prev) => [...prev, ...newDeliveryOrders]);
       }
     };
-
-    check(); // run once immediately
+    check();
     const interval = setInterval(check, 3000);
     return () => clearInterval(interval);
   }, []);
+
+  // ✅ NOW it's safe to return early — all hooks have already been called
+  if (pathname.startsWith("/driver") || pathname.startsWith("/track")) {
+    return null;
+  }
 
   const dismiss = (id: string) => {
     setAlerts((prev) => prev.filter((a) => a.id !== id));
@@ -81,7 +78,7 @@ export function DeliveryAlert() {
                 <Truck className="size-4 text-white" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">New Delivery Order</p>
+                <p className="text-sm font-bold text-white">{t("deliveryAlert.newOrder")}</p>
                 <p className="text-xs text-zinc-400">#{order.order_number}</p>
               </div>
             </div>
@@ -92,7 +89,6 @@ export function DeliveryAlert() {
               <X className="size-4" />
             </button>
           </div>
-
           <div className="mt-3 space-y-2">
             <p className="text-sm text-zinc-300">
               <span className="font-medium text-white">{order.customer_name}</span>
@@ -105,24 +101,23 @@ export function DeliveryAlert() {
             )}
             <p className="text-xs text-zinc-400">
               {order.items.slice(0, 2).map((i) => `${i.quantity}x ${i.name}`).join(", ")}
-              {order.items.length > 2 && ` +${order.items.length - 2} more`}
+              {order.items.length > 2 && ` ${t("deliveryAlert.moreItems").replace("{count}", String(order.items.length - 2))}`}
             </p>
             <p className="text-sm font-bold text-brand-soft">{formatRwf(order.total)}</p>
           </div>
-
           <div className="mt-3 flex gap-2">
             <Link
               href="/delivery"
               onClick={() => dismiss(order.id)}
               className="glass-brand flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium text-white"
             >
-              View Desk
+              {t("deliveryAlert.viewDesk")}
             </Link>
             <button
               onClick={() => dismiss(order.id)}
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/10"
             >
-              Dismiss
+              {t("deliveryAlert.dismiss")}
             </button>
           </div>
         </div>

@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect } from "react";
 import {
   Plus, Search, ShoppingBag, X, CreditCard, Banknote, Minus, Trash2,
@@ -14,6 +13,7 @@ import { storage, type MenuItem } from "@/lib/storage";
 import { formatMoney } from "@/lib/format";
 import { statusLabel, statusBadgeColor, prepTimeLabel } from "@/lib/availability";
 import { addLoan } from "@/lib/loans";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 interface CartItem {
   id: number;
@@ -39,23 +39,26 @@ function getRestaurantSettings(): RestaurantSettings {
   }
 }
 
-function sendWhatsAppBill(cart: CartItem[], total: number) {
+function sendWhatsAppBill(cart: CartItem[], total: number, t: (key: string) => string) {
   const settings = getRestaurantSettings();
   const itemsList = cart.map((i) => `• ${i.quantity}x ${i.name} (${formatMoney(i.price * i.quantity)})`).join("\n");
   const message =
-    `Hello! Your order at *${settings.name}* is ready. 🍔\n\n*Order Summary:*\n${itemsList}\n\n` +
-    `*Total: ${formatMoney(total)}*\n\nPlease send payment to our official MoMo: *${settings.momoNumber}*\n\nThank you!`;
+    `Hello! Your order at *${settings.name}* is ready. 🍔\n\n` +
+    `*Order Summary:*\n${itemsList}\n\n` +
+    `*${t("pos.total")}: ${formatMoney(total)}*\n\n` +
+    `Please send payment to our official MoMo: *${settings.momoNumber}*\n\nThank you!`;
   window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
 }
 
-function sendSMSBill(cart: CartItem[], total: number) {
+function sendSMSBill(cart: CartItem[], total: number, t: (key: string) => string) {
   const settings = getRestaurantSettings();
   const itemsList = cart.map((i) => `${i.quantity}x ${i.name}`).join(", ");
-  const message = `Order at ${settings.name}: ${itemsList}. Total: ${formatMoney(total)}. Pay to MoMo: ${settings.momoNumber}`;
+  const message = `Order at ${settings.name}: ${itemsList}. ${t("pos.total")}: ${formatMoney(total)}. Pay to MoMo: ${settings.momoNumber}`;
   window.location.href = `sms:?body=${encodeURIComponent(message)}`;
 }
 
 export default function POSPage() {
+  const { t } = useI18n();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
@@ -80,17 +83,15 @@ export default function POSPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Loan state
   const [loanMode, setLoanMode] = useState(false);
   const [loanName, setLoanName] = useState("");
   const [loanPhone, setLoanPhone] = useState("");
 
   const getTimeOfDay = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return "Good Morning ☀️";
-    if (hour < 17) return "Good Afternoon 🌤️";
-    return "Good Evening 🌙";
+    if (hour < 12) return t("pos.goodMorning");
+    if (hour < 17) return t("pos.goodAfternoon");
+    return t("pos.goodEvening");
   };
 
   const categories = [
@@ -160,21 +161,20 @@ export default function POSPage() {
         total,
       });
       storage.deductInventoryForOrder(order);
-      alert(`✅ Order #${order.order_number} saved!\nTotal: ${formatMoney(total)}\nPayment: ${method.toUpperCase()}\nSent to Kitchen!`);
+      alert(`${t("pos.orderSaved")}${order.order_number}${t("pos.orderSavedSuffix")}\n${t("pos.total")}: ${formatMoney(total)}\n${t("pos.paymentMethod")} ${method.toUpperCase()}\n${t("pos.sentToKitchen")}`);
       resetAfterOrder();
     } catch (error) {
       console.error("Error:", error);
-      alert("Error saving order");
+      alert(t("pos.errorSaving"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // LOAN: dishes + cost + date + time auto-captured from cart. Staff only types the name.
   const handleLoanCheckout = async () => {
     if (cart.length === 0) return;
     if (!loanName.trim()) {
-      alert("Please enter the customer's name before recording a loan.");
+      alert(t("pos.enterCustomerName"));
       return;
     }
     setIsSubmitting(true);
@@ -186,7 +186,6 @@ export default function POSPage() {
         total,
       });
       storage.deductInventoryForOrder(order);
-
       addLoan({
         order_number: order.order_number,
         customer_name: loanName.trim(),
@@ -194,17 +193,16 @@ export default function POSPage() {
         items: cart.map((item) => ({ name: item.name, quantity: item.quantity, price: item.price })),
         total,
       });
-
       alert(
-        `📝 Loan recorded for ${loanName.trim()}!\n` +
-          `Order #${order.order_number} • ${formatMoney(total)}\n` +
-          `Date & time saved automatically.\n` +
-          `Food sent to Kitchen. Find it under the Loans page.`
+        `📝 ${t("pos.loanRecorded")} ${loanName.trim()}!\n` +
+        `${t("pos.orderSaved")}${order.order_number} • ${formatMoney(total)}\n` +
+        `${t("pos.loanDetails")}\n` +
+        `${t("pos.loanFind")}`
       );
       resetAfterOrder();
     } catch (error) {
       console.error("Error:", error);
-      alert("Error recording loan");
+      alert(t("pos.errorLoan"));
     } finally {
       setIsSubmitting(false);
     }
@@ -215,23 +213,21 @@ export default function POSPage() {
       {/* Header */}
       <div className="border-b border-zinc-800 px-8 py-5 flex items-center justify-between flex-shrink-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Point of Sale</h1>
-          <p className="text-zinc-400 text-sm mt-1">Ring up orders quickly and efficiently.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">{t("pos.title")}</h1>
+          <p className="text-zinc-400 text-sm mt-1">{t("pos.subtitle")}</p>
         </div>
-
         <div className="flex items-center gap-5">
           <div className="text-right hidden md:block">
             <p className="text-sm text-zinc-400">{getTimeOfDay()}</p>
             <p className="text-lg font-bold text-white tabular-nums">{currentTime}</p>
           </div>
-
           {cart.length > 0 && !isCartOpen && (
             <Button
               onClick={() => setIsCartOpen(true)}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-2"
             >
               <ShoppingBag className="w-4 h-4" />
-              {totalItems} Items • {formatMoney(total)}
+              {totalItems} {t("pos.items")} • {formatMoney(total)}
             </Button>
           )}
         </div>
@@ -245,7 +241,7 @@ export default function POSPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
               <Input
-                placeholder="Search menu items..."
+                placeholder={t("pos.searchPlaceholder")}
                 className="pl-10 h-11"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -270,7 +266,7 @@ export default function POSPage() {
             </div>
           </div>
 
-          {!isLoaded && <div className="text-center py-12 text-zinc-500">Loading menu items...</div>}
+          {!isLoaded && <div className="text-center py-12 text-zinc-500">{t("pos.loadingMenu")}</div>}
 
           {/* Menu grid */}
           {isLoaded && (
@@ -297,7 +293,7 @@ export default function POSPage() {
                           <p className="text-sm text-zinc-500 mt-1">{item.category}</p>
                           <p className="text-lg font-bold text-emerald-400 mt-2">{formatMoney(item.price)}</p>
                           {status === "delayed" && prepTime && (
-                            <p className="text-xs text-amber-400 mt-1">⏱️ {prepTime} prep</p>
+                            <p className="text-xs text-amber-400 mt-1">⏱️ {prepTime} {t("pos.prep")}</p>
                           )}
                         </div>
                       </div>
@@ -325,7 +321,7 @@ export default function POSPage() {
           )}
 
           {isLoaded && filteredItems.length === 0 && (
-            <div className="text-center py-12 text-zinc-500">No menu items found.</div>
+            <div className="text-center py-12 text-zinc-500">{t("pos.noItems")}</div>
           )}
         </div>
       </div>
@@ -339,7 +335,7 @@ export default function POSPage() {
             <div className="p-5 border-b border-zinc-800 flex items-center justify-between flex-shrink-0">
               <h2 className="text-lg font-bold flex items-center gap-2 text-white">
                 <ShoppingBag className="w-5 h-5 text-emerald-400" />
-                Current Order
+                {t("pos.currentOrder")}
               </h2>
               <Button variant="ghost" size="icon" onClick={() => setIsCartOpen(false)} className="text-zinc-400 hover:text-white hover:bg-zinc-800">
                 <X className="w-5 h-5" />
@@ -352,7 +348,7 @@ export default function POSPage() {
                 {cart.length === 0 ? (
                   <div className="text-center text-zinc-500 py-12">
                     <ShoppingBag className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p>Cart is empty</p>
+                    <p>{t("pos.cartEmpty")}</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -361,7 +357,7 @@ export default function POSPage() {
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
                             <h4 className="font-semibold text-sm text-white">{item.name}</h4>
-                            <p className="text-xs text-zinc-500">{formatMoney(item.price)} each</p>
+                            <p className="text-xs text-zinc-500">{formatMoney(item.price)} {t("pos.each")}</p>
                           </div>
                           <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id)} className="text-zinc-500 hover:text-red-400 h-6 w-6">
                             <Trash2 className="w-4 h-4" />
@@ -390,71 +386,70 @@ export default function POSPage() {
             <div className="border-t border-zinc-800 p-5 space-y-4 flex-shrink-0 bg-zinc-900">
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Subtotal</span>
+                  <span>{t("pos.subtotal")}</span>
                   <span>{formatMoney(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Tax (10%)</span>
+                  <span>{t("pos.tax")}</span>
                   <span>{formatMoney(tax)}</span>
                 </div>
                 <div className="flex justify-between text-xl font-bold pt-3 border-t border-zinc-800 text-white">
-                  <span>Total</span>
+                  <span>{t("pos.total")}</span>
                   <span className="text-emerald-400">{formatMoney(total)}</span>
                 </div>
               </div>
 
               {/* WhatsApp / SMS */}
-              <Button onClick={() => sendWhatsAppBill(cart, total)} disabled={cart.length === 0} className="w-full h-11 bg-green-600 hover:bg-green-700 text-white font-semibold gap-2">
-                <MessageCircle className="w-5 h-5" /> Send Bill via WhatsApp
+              <Button onClick={() => sendWhatsAppBill(cart, total, t)} disabled={cart.length === 0} className="w-full h-11 bg-green-600 hover:bg-green-700 text-white font-semibold gap-2">
+                <MessageCircle className="w-5 h-5" /> {t("pos.sendWhatsApp")}
               </Button>
-              <Button onClick={() => sendSMSBill(cart, total)} disabled={cart.length === 0} variant="outline" className="w-full h-11 border-zinc-700 text-zinc-300 hover:bg-zinc-800 font-semibold gap-2">
-                <Phone className="w-5 h-5" /> Send Bill via SMS
+              <Button onClick={() => sendSMSBill(cart, total, t)} disabled={cart.length === 0} variant="outline" className="w-full h-11 border-zinc-700 text-zinc-300 hover:bg-zinc-800 font-semibold gap-2">
+                <Phone className="w-5 h-5" /> {t("pos.sendSMS")}
               </Button>
 
-              {/* ── Payment: normal mode ── */}
+              {/* Payment: normal mode */}
               {!loanMode && (
                 <>
                   <div className="grid grid-cols-2 gap-3 pt-2">
-                    <Button onClick={() => handleCheckout("cash")} disabled={cart.length === 0 || isSubmitting} className="h-13 h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg gap-2">
-                      <Banknote className="w-5 h-5" /> {isSubmitting ? "..." : "Cash"}
+                    <Button onClick={() => handleCheckout("cash")} disabled={cart.length === 0 || isSubmitting} className="h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg gap-2">
+                      <Banknote className="w-5 h-5" /> {isSubmitting ? "..." : t("pos.cash")}
                     </Button>
                     <Button onClick={() => handleCheckout("card")} disabled={cart.length === 0 || isSubmitting} className="h-14 bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg gap-2">
-                      <CreditCard className="w-5 h-5" /> {isSubmitting ? "..." : "Card"}
+                      <CreditCard className="w-5 h-5" /> {isSubmitting ? "..." : t("pos.card")}
                     </Button>
                   </div>
-                  {/* Loan entry button */}
                   <Button onClick={() => setLoanMode(true)} disabled={cart.length === 0} variant="outline" className="w-full h-12 border-amber-600/50 text-amber-400 hover:bg-amber-600/10 font-semibold gap-2">
-                    <HandCoins className="w-5 h-5" /> Record as Loan (pay later)
+                    <HandCoins className="w-5 h-5" /> {t("pos.recordLoan")}
                   </Button>
                 </>
               )}
 
-              {/* ── Payment: loan mode ── */}
+              {/* Payment: loan mode */}
               {loanMode && (
                 <div className="space-y-3 pt-2 border-t border-amber-600/30">
                   <div className="flex items-center gap-2 text-amber-400">
                     <HandCoins className="w-5 h-5" />
-                    <p className="text-sm font-semibold">Recording a loan — dishes & total saved automatically</p>
+                    <p className="text-sm font-semibold">{t("pos.loanModeTitle")}</p>
                   </div>
                   <Input
-                    placeholder="Customer name (required)"
+                    placeholder={t("pos.customerNameRequired")}
                     value={loanName}
                     onChange={(e) => setLoanName(e.target.value)}
                     className="bg-zinc-950 border-zinc-700 text-white"
                     autoFocus
                   />
                   <Input
-                    placeholder="Phone number (optional)"
+                    placeholder={t("pos.phoneOptional")}
                     value={loanPhone}
                     onChange={(e) => setLoanPhone(e.target.value)}
                     className="bg-zinc-950 border-zinc-700 text-white"
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <Button onClick={() => setLoanMode(false)} variant="outline" className="h-12 border-zinc-700 text-zinc-300 hover:bg-zinc-800 gap-2">
-                      <ArrowLeft className="w-4 h-4" /> Back
+                      <ArrowLeft className="w-4 h-4" /> {t("common.back")}
                     </Button>
                     <Button onClick={handleLoanCheckout} disabled={isSubmitting || !loanName.trim()} className="h-12 bg-amber-600 hover:bg-amber-700 text-white font-bold gap-2">
-                      <HandCoins className="w-4 h-4" /> {isSubmitting ? "..." : "Confirm Loan"}
+                      <HandCoins className="w-4 h-4" /> {isSubmitting ? "..." : t("pos.confirmLoan")}
                     </Button>
                   </div>
                 </div>

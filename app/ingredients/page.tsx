@@ -6,8 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { storage, type Ingredient } from "@/lib/storage";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function IngredientsPage() {
+  const { t } = useI18n();
+
+  const unitLabel = (u: string) => {
+    const k = `ingredients.unit.${u}`;
+    const v = t(k);
+    return v === k ? u : v;
+  };
+
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
@@ -81,7 +90,7 @@ export default function IngredientsPage() {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm("Delete this ingredient?")) {
+    if (window.confirm(t("ingredients.deleteConfirm"))) {
       storage.deleteIngredient(id);
       const timer = setTimeout(() => {
         setIngredients(storage.getIngredients());
@@ -98,13 +107,13 @@ export default function IngredientsPage() {
 
   const getTrackingBadge = (ing: Ingredient) => {
     if (ing.tracking_type === "recipe") {
-      return <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">Recipe</span>;
+      return <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">{t("ingredients.trackingRecipe")}</span>;
     }
     if (ing.tracking_type === "daily") {
-      return <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30 flex items-center gap-1"><Clock className="w-3 h-3" />{ing.daily_usage} {ing.unit}/day</span>;
+      return <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/30 flex items-center gap-1"><Clock className="w-3 h-3" />{t("ingredients.trackingDaily").replace("{value}", String(ing.daily_usage)).replace("{unit}", unitLabel(ing.unit))}</span>;
     }
     if (ing.tracking_type === "weekly") {
-      return <span className="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full border border-purple-500/30 flex items-center gap-1"><Clock className="w-3 h-3" />{ing.weekly_usage} {ing.unit}/week</span>;
+      return <span className="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full border border-purple-500/30 flex items-center gap-1"><Clock className="w-3 h-3" />{t("ingredients.trackingWeekly").replace("{value}", String(ing.weekly_usage)).replace("{unit}", unitLabel(ing.unit))}</span>;
     }
     return null;
   };
@@ -114,11 +123,11 @@ export default function IngredientsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white">Inventory & Ingredients</h1>
-            <p className="text-zinc-400 mt-1">Track stock levels, costs, and usage patterns.</p>
+            <h1 className="text-3xl font-bold text-white">{t("ingredients.title")}</h1>
+            <p className="text-zinc-400 mt-1">{t("ingredients.subtitle")}</p>
           </div>
           <Button onClick={() => openModal()} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
-            <Plus className="w-4 h-4" /> Add Ingredient
+            <Plus className="w-4 h-4" /> {t("ingredients.add")}
           </Button>
         </div>
 
@@ -126,8 +135,8 @@ export default function IngredientsPage() {
           {ingredients.length === 0 ? (
             <div className="text-center text-zinc-500 py-12 bg-zinc-900/50 rounded-xl border border-zinc-800 border-dashed">
               <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>No ingredients added yet.</p>
-              <p className="text-sm mt-1">Click &quot;Add Ingredient&quot; to get started.</p>
+              <p>{t("ingredients.empty")}</p>
+              <p className="text-sm mt-1">{t("ingredients.emptyHint")}</p>
             </div>
           ) : (
             ingredients.map((ing) => (
@@ -146,12 +155,12 @@ export default function IngredientsPage() {
                         {ing.name}
                         {ing.current_stock <= ing.reorder_threshold && (
                           <span className="text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full border border-red-500/30 flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Low Stock
+                            <AlertTriangle className="w-3 h-3" /> {t("ingredients.lowStock")}
                           </span>
                         )}
                       </h3>
                       <p className="text-sm text-zinc-500 mt-1">
-                        Unit: {ing.unit} · Cost: ${ing.cost_per_unit.toFixed(2)}/{ing.unit}
+                        {t("ingredients.unitLabelLine").replace("{unit}", unitLabel(ing.unit))} · {t("ingredients.costLabel")} ${ing.cost_per_unit.toFixed(2)}/{unitLabel(ing.unit)}
                       </p>
                       <div className="mt-1">
                         {getTrackingBadge(ing)}
@@ -161,11 +170,11 @@ export default function IngredientsPage() {
 
                   <div className="flex items-center gap-6">
                     <div className="text-right">
-                      <p className="text-xs text-zinc-500 mb-1">Current Stock</p>
+                      <p className="text-xs text-zinc-500 mb-1">{t("ingredients.currentStock")}</p>
                       <p className={`text-xl font-bold ${getStockColor(ing.current_stock, ing.reorder_threshold)}`}>
-                        {ing.current_stock} <span className="text-sm text-zinc-500 font-normal">{ing.unit}</span>
+                        {ing.current_stock} <span className="text-sm text-zinc-500 font-normal">{unitLabel(ing.unit)}</span>
                       </p>
-                      <p className="text-xs text-zinc-600">Min: {ing.reorder_threshold}</p>
+                      <p className="text-xs text-zinc-600">{t("ingredients.minLabel").replace("{value}", String(ing.reorder_threshold))}</p>
                     </div>
 
                     <div className="flex gap-2">
@@ -188,45 +197,45 @@ export default function IngredientsPage() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl max-w-md w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-white">{editingId ? "Edit Ingredient" : "Add Ingredient"}</h2>
+            <h2 className="text-xl font-bold text-white">{editingId ? t("ingredients.editTitle") : t("ingredients.add")}</h2>
             
             <div>
-              <label className="text-xs text-zinc-400 block mb-1">Name</label>
-              <Input value={formName} onChange={(e) => setFormName(e.target.value)} className="bg-zinc-950 border-zinc-800 text-white" placeholder="e.g., Wagyu Beef" />
+              <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.nameLabel")}</label>
+              <Input value={formName} onChange={(e) => setFormName(e.target.value)} className="bg-zinc-950 border-zinc-800 text-white" placeholder={t("ingredients.namePlaceholder")} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Unit</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.unitLabel")}</label>
                 <select value={formUnit} onChange={(e) => setFormUnit(e.target.value)} className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white">
-                  <option value="kg">kg</option>
-                  <option value="g">g</option>
-                  <option value="liters">liters</option>
-                  <option value="ml">ml</option>
-                  <option value="pieces">pieces</option>
-                  <option value="boxes">boxes</option>
+                  <option value="kg">{t("ingredients.unit.kg")}</option>
+                  <option value="g">{t("ingredients.unit.g")}</option>
+                  <option value="liters">{t("ingredients.unit.liters")}</option>
+                  <option value="ml">{t("ingredients.unit.ml")}</option>
+                  <option value="pieces">{t("ingredients.unit.pieces")}</option>
+                  <option value="boxes">{t("ingredients.unit.boxes")}</option>
                 </select>
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Cost per Unit ($)</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.costPerUnit")}</label>
                 <Input type="number" step="0.01" value={formCost} onChange={(e) => setFormCost(e.target.value)} className="bg-zinc-950 border-zinc-800 text-white" placeholder="0.00" />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Current Stock</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.stockLabel")}</label>
                 <Input type="number" step="0.01" value={formStock} onChange={(e) => setFormStock(e.target.value)} className="bg-zinc-950 border-zinc-800 text-white" placeholder="0" />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Reorder Threshold</label>
+                <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.thresholdLabel")}</label>
                 <Input type="number" step="0.01" value={formThreshold} onChange={(e) => setFormThreshold(e.target.value)} className="bg-zinc-950 border-zinc-800 text-white" placeholder="0" />
               </div>
             </div>
 
             {/* Tracking Type Section */}
             <div className="pt-4 border-t border-zinc-800">
-              <label className="text-xs text-zinc-400 block mb-2">Tracking Method</label>
+              <label className="text-xs text-zinc-400 block mb-2">{t("ingredients.trackingMethod")}</label>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -238,8 +247,8 @@ export default function IngredientsPage() {
                     className="text-emerald-500"
                   />
                   <div>
-                    <p className="text-sm text-white">Recipe-Bound</p>
-                    <p className="text-xs text-zinc-500">Exact quantity per dish (e.g., 1 bun per burger)</p>
+                    <p className="text-sm text-white">{t("ingredients.recipeBound")}</p>
+                    <p className="text-xs text-zinc-500">{t("ingredients.recipeBoundDesc")}</p>
                   </div>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -248,12 +257,12 @@ export default function IngredientsPage() {
                     name="tracking"
                     value="daily"
                     checked={formTrackingType === "daily"}
-                   onChange={(e) => setFormTrackingType(e.target.value as "recipe" | "daily" | "weekly")}
+                    onChange={(e) => setFormTrackingType(e.target.value as "recipe" | "daily" | "weekly")}
                     className="text-blue-500"
                   />
                   <div>
-                    <p className="text-sm text-white">Daily Usage</p>
-                    <p className="text-xs text-zinc-500">Shared ingredient tracked per day (e.g., 5kg onions/day)</p>
+                    <p className="text-sm text-white">{t("ingredients.dailyUsage")}</p>
+                    <p className="text-xs text-zinc-500">{t("ingredients.dailyUsageDesc")}</p>
                   </div>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -266,44 +275,44 @@ export default function IngredientsPage() {
                     className="text-purple-500"
                   />
                   <div>
-                    <p className="text-sm text-white">Weekly Usage</p>
-                    <p className="text-xs text-zinc-500">Shared ingredient tracked per week (e.g., 30kg onions/week)</p>
+                    <p className="text-sm text-white">{t("ingredients.weeklyUsage")}</p>
+                    <p className="text-xs text-zinc-500">{t("ingredients.weeklyUsageDesc")}</p>
                   </div>
                 </label>
               </div>
 
               {formTrackingType === "daily" && (
                 <div className="mt-3">
-                  <label className="text-xs text-zinc-400 block mb-1">Expected Daily Usage ({formUnit})</label>
+                  <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.dailyExpected").replace("{unit}", unitLabel(formUnit))}</label>
                   <Input 
                     type="number" 
                     step="0.01" 
                     value={formDailyUsage} 
                     onChange={(e) => setFormDailyUsage(e.target.value)} 
                     className="bg-zinc-950 border-zinc-800 text-white" 
-                    placeholder="e.g., 5"
+                    placeholder={t("ingredients.dailyExample")}
                   />
                 </div>
               )}
 
               {formTrackingType === "weekly" && (
                 <div className="mt-3">
-                  <label className="text-xs text-zinc-400 block mb-1">Expected Weekly Usage ({formUnit})</label>
+                  <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.weeklyExpected").replace("{unit}", unitLabel(formUnit))}</label>
                   <Input 
                     type="number" 
                     step="0.01" 
                     value={formWeeklyUsage} 
                     onChange={(e) => setFormWeeklyUsage(e.target.value)} 
                     className="bg-zinc-950 border-zinc-800 text-white" 
-                    placeholder="e.g., 30"
+                    placeholder={t("ingredients.weeklyExample")}
                   />
                 </div>
               )}
             </div>
 
             <div className="flex gap-3 pt-4">
-              <Button variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1 border-zinc-700 text-zinc-300">Cancel</Button>
-              <Button onClick={handleSave} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white">Save</Button>
+              <Button variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1 border-zinc-700 text-zinc-300">{t("common.cancel")}</Button>
+              <Button onClick={handleSave} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white">{t("common.save")}</Button>
             </div>
           </div>
         </div>

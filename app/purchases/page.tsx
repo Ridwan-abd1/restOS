@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { storage, type Ingredient, type Supplier } from "@/lib/storage";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 interface PurchaseItem {
   ingredient_id: string;
@@ -17,6 +18,14 @@ interface PurchaseItem {
 }
 
 export default function PurchaseEntry() {
+  const { t } = useI18n();
+
+  const unitLabel = (u: string) => {
+    const k = `ingredients.unit.${u}`;
+    const v = t(k);
+    return v === k ? u : v;
+  };
+
   const [suppliers] = useState<Supplier[]>(() => {
     if (typeof window !== "undefined") {
       return storage.getSuppliers();
@@ -85,14 +94,14 @@ export default function PurchaseEntry() {
 
   const handleSubmit = () => {
     if (!selectedSupplier) {
-      alert("Please select a supplier");
+      alert(t("purchases.alertNoSupplier"));
       return;
     }
 
     const filledItems = purchaseItems.filter((item) => item.ingredient_id && item.quantity > 0);
     
     if (filledItems.length === 0) {
-      alert("Please add at least one item with quantity > 0");
+      alert(t("purchases.alertNoItems"));
       return;
     }
 
@@ -108,8 +117,10 @@ export default function PurchaseEntry() {
       purchase_date: new Date().toISOString(),
     });
 
-    alert(`✅ Purchase recorded!\n${filledItems.length} items\nTotal: $${totalCost.toFixed(2)}\n\nInventory has been updated.`);
-    
+    alert(t("purchases.alertSuccess")
+      .replace("{count}", String(filledItems.length))
+      .replace("{total}", totalCost.toFixed(2)));
+
     // Reset form but keep supplier selected
     setPurchaseItems([
       { ingredient_id: "", ingredient_name: "", quantity: 0, unit: "kg", cost_per_unit: 0, total_cost: 0 },
@@ -129,20 +140,20 @@ export default function PurchaseEntry() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold">Record Purchase</h1>
+          <h1 className="text-3xl font-bold">{t("purchases.title")}</h1>
         </div>
 
         <Card className="bg-zinc-900 border-zinc-800 mb-6">
           <CardContent className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-zinc-300 mb-2 block text-sm font-medium">Supplier</label>
+                <label className="text-zinc-300 mb-2 block text-sm font-medium">{t("purchases.supplierLabel")}</label>
                 <select
                   value={selectedSupplier}
                   onChange={(e) => setSelectedSupplier(e.target.value)}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="">Select supplier</option>
+                  <option value="">{t("purchases.selectSupplier")}</option>
                   {suppliers.map((supplier) => (
                     <option key={supplier.id} value={supplier.id}>
                       {supplier.name}
@@ -152,14 +163,14 @@ export default function PurchaseEntry() {
               </div>
 
               <div>
-                <label className="text-zinc-300 mb-2 block text-sm font-medium">Payment Status</label>
+                <label className="text-zinc-300 mb-2 block text-sm font-medium">{t("purchases.paymentStatus")}</label>
                 <select
                   value={paymentStatus}
                   onChange={(e) => setPaymentStatus(e.target.value as "paid" | "pending")}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="paid">Paid</option>
-                  <option value="pending">Pending</option>
+                  <option value="paid">{t("common.paid")}</option>
+                  <option value="pending">{t("common.pending")}</option>
                 </select>
               </div>
             </div>
@@ -169,15 +180,15 @@ export default function PurchaseEntry() {
         <Card className="bg-zinc-900 border-zinc-800 mb-6">
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold">Purchase Items</h2>
+              <h2 className="text-xl font-bold">{t("purchases.purchaseItems")}</h2>
               <div className="flex gap-2">
                 <Button onClick={() => addMultipleItems(5)} variant="outline" size="sm">
                   <Plus className="w-4 h-4 mr-1" />
-                  Add 5 Rows
+                  {t("purchases.addFiveRows")}
                 </Button>
                 <Button onClick={addItem} className="bg-emerald-600 hover:bg-emerald-700">
                   <Plus className="w-4 h-4 mr-2" />
-                  Add 1 Row
+                  {t("purchases.addOneRow")}
                 </Button>
               </div>
             </div>
@@ -188,13 +199,13 @@ export default function PurchaseEntry() {
                   <CardContent className="p-4">
                     <div className="grid grid-cols-12 gap-3 items-end">
                       <div className="col-span-4">
-                        <label className="text-xs text-zinc-400 block mb-1">Ingredient</label>
+                        <label className="text-xs text-zinc-400 block mb-1">{t("purchases.ingredientLabel")}</label>
                         <select
                           value={item.ingredient_id}
                           onChange={(e) => updateItem(index, "ingredient_id", e.target.value)}
                           className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                         >
-                          <option value="">Select ingredient</option>
+                          <option value="">{t("purchases.selectIngredient")}</option>
                           {ingredients.map((ing) => (
                             <option key={ing.id} value={ing.id}>
                               {ing.name}
@@ -204,7 +215,7 @@ export default function PurchaseEntry() {
                       </div>
 
                       <div className="col-span-2">
-                        <label className="text-xs text-zinc-400 block mb-1">Quantity</label>
+                        <label className="text-xs text-zinc-400 block mb-1">{t("purchases.quantityLabel")}</label>
                         <input
                           type="number"
                           value={item.quantity || ""}
@@ -215,16 +226,16 @@ export default function PurchaseEntry() {
                       </div>
 
                       <div className="col-span-2">
-                        <label className="text-xs text-zinc-400 block mb-1">Unit</label>
+                        <label className="text-xs text-zinc-400 block mb-1">{t("ingredients.unitLabel")}</label>
                         <input
-                          value={item.unit}
+                          value={unitLabel(item.unit)}
                           readOnly
                           className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-sm text-zinc-500"
                         />
                       </div>
 
                       <div className="col-span-2">
-                        <label className="text-xs text-zinc-400 block mb-1">Cost/Unit</label>
+                        <label className="text-xs text-zinc-400 block mb-1">{t("purchases.costPerUnitLabel")}</label>
                         <input
                           type="number"
                           step="0.01"
@@ -236,7 +247,7 @@ export default function PurchaseEntry() {
                       </div>
 
                       <div className="col-span-1">
-                        <label className="text-xs text-zinc-400 block mb-1">Total</label>
+                        <label className="text-xs text-zinc-400 block mb-1">{t("common.total")}</label>
                         <div className="text-lg font-bold text-emerald-400">
                           ${item.total_cost.toFixed(2)}
                         </div>
@@ -260,11 +271,11 @@ export default function PurchaseEntry() {
 
             <div className="mt-6 pt-6 border-t border-zinc-800 flex items-center justify-between">
               <div className="text-2xl font-bold">
-                Total: <span className="text-emerald-400">${totalCost.toFixed(2)}</span>
+                {t("common.total")}: <span className="text-emerald-400">${totalCost.toFixed(2)}</span>
               </div>
               <div className="flex gap-3">
                 <Link href="/purchases/history">
-                  <Button variant="outline">View History</Button>
+                  <Button variant="outline">{t("purchases.viewHistory")}</Button>
                 </Link>
                 <Button
                   onClick={handleSubmit}
@@ -272,7 +283,7 @@ export default function PurchaseEntry() {
                   className="bg-emerald-600 hover:bg-emerald-700 h-12 px-8"
                 >
                   <Save className="w-4 h-4 mr-2" />
-                  Save Purchase
+                  {t("purchases.savePurchase")}
                 </Button>
               </div>
             </div>

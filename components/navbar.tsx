@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -38,75 +38,78 @@ const primary: NavItem[] = [
 
 const groups: NavGroup[] = [
   {
-    label: "nav.Manage",
+    label: "nav.manage",
     icon: Package,
     items: [
-      { href: "/recipes", label: "nav.Recipes", icon: BookOpen },
-      { href: "/ingredients", label: "nav.Ingredients", icon: Package },
-      { href: "/suppliers", label: "nav.Suppliers", icon: Store },
-      { href: "/purchases", label: "nav.Purchases", icon: Receipt },
-      { href: "/loans", label: "nav.Loans", icon: Receipt },
+      { href: "/recipes", label: "nav.recipes", icon: BookOpen },
+      { href: "/ingredients", label: "nav.ingredients", icon: Package },
+      { href: "/suppliers", label: "nav.suppliers", icon: Store },
+      { href: "/purchases", label: "nav.purchases", icon: Receipt },
+      { href: "/loans", label: "nav.loans", icon: Receipt },
     ],
   },
   {
-    label: "nav.Intelligence",
+    label: "nav.intelligence",
     icon: TrendingUp,
-    items: [{ href: "/intelligence", label: "nav.Intelligence Hub", icon: TrendingUp }],
+    items: [{ href: "/intelligence", label: "nav.hub", icon: TrendingUp }],
   },
   {
-    label: "nav.System",
+    label: "nav.system",
     icon: Settings,
     items: [
-      { href: "/staff", label: "nav.Staff", icon: Users },
-      { href: "/activity", label: "nav.Activity", icon: History },
-      { href: "/settings", label: "nav.Settings", icon: Settings },
+      { href: "/staff", label: "nav.staff", icon: Users },
+      { href: "/activity", label: "nav.activity", icon: History },
+      { href: "/settings", label: "nav.settings", icon: Settings },
     ],
   },
 ];
 
-const settingsItem: NavItem = { href: "/settings", label: "nav.Settings", icon: Settings };
+const settingsItem: NavItem = { href: "/settings", label: "nav.settings", icon: Settings };
 
 const linkBase =
-  "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors";
+  "flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors";
 const linkActive = "glass-brand";
 const linkIdle = "border-transparent text-zinc-400 hover:bg-white/10 hover:text-white";
 
+const emptySubscribe = () => () => {};
+
 function CurrencySwitch() {
+  const { t } = useI18n();
   const { display, settings, setCurrency } = useCurrency();
   const rateIsPlaceholder = display === "USD" && settings.rateUpdatedAt === "";
   return (
-    <div role="group" aria-label="Display currency" className="flex items-center rounded-lg border border-white/10 bg-black/25 p-0.5 text-xs font-semibold">
+    <div role="group" aria-label={t("nav.displayCurrency")} className="flex items-center rounded-lg border border-white/10 bg-black/25 p-0.5 text-[10px] font-semibold">
       {(["RWF", "USD"] as const).map((code) => (
         <button
           key={code}
           type="button"
           aria-pressed={display === code}
           onClick={() => setCurrency({ display: code })}
-          title={code === "USD" ? `Show amounts in USD (${exchangeRateLabel(settings)})` : "Show amounts in RWF"}
-          className={cn("rounded-md border px-2.5 py-1 transition-colors", display === code ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
+          title={code === "USD" ? t("nav.showInUsd").replace("{rate}", exchangeRateLabel(settings)) : t("nav.showInRwf")}
+          className={cn("rounded-md border px-1.5 py-0.5 transition-colors", display === code ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
         >
           {code}
         </button>
       ))}
       {rateIsPlaceholder && (
-        <Link href="/settings" aria-label="Exchange rate not set yet. Open Settings." title="Exchange rate is still a placeholder. Tap to set it in Settings." className="mx-1.5 size-2 rounded-full bg-amber-400" />
+        <Link href="/settings" aria-label={t("nav.rateNotSetAria")} title={t("nav.rateNotSetTitle")} className="mx-1 size-2 rounded-full bg-amber-400" />
       )}
     </div>
   );
 }
 function LanguageSwitch() {
-  const { locale, setLocale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   return (
-    <div role="group" aria-label="Language" className="flex items-center rounded-lg border border-white/10 bg-black/25 p-0.5 text-xs font-semibold">
+    <div role="group" aria-label={t("nav.language")} className="flex items-center rounded-lg border border-white/10 bg-black/25 p-0.5 text-[10px] font-semibold">
       <button
         onClick={() => setLocale("en")}
-        className={cn("rounded-md border px-2.5 py-1 transition-colors", locale === "en" ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
+        className={cn("rounded-md border px-1.5 py-0.5 transition-colors", locale === "en" ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
       >
         EN
       </button>
       <button
         onClick={() => setLocale("ar")}
-        className={cn("rounded-md border px-2.5 py-1 transition-colors", locale === "ar" ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
+        className={cn("rounded-md border px-1.5 py-0.5 transition-colors", locale === "ar" ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
       >
         AR
       </button>
@@ -115,22 +118,21 @@ function LanguageSwitch() {
 }
 export default function Navbar() {
   const pathname = usePathname();
-  const { t, locale, setLocale } = useI18n(); // ← ADD THIS
+  const { t } = useI18n();
+  // True only after hydration — gates permission filtering so server/client match.
+  const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
 
-  // 🎭 Phase 4: Role-Aware Logic
   const { modeOn, current } = useStaff();
 
   const checkPermission = (href: string): boolean => {
-    // If staff mode is OFF, show everything (Owner setup mode)
+    if (!isMounted) return true;
     if (!modeOn) return true;
-    // If mode is ON but nobody is signed in yet, hide everything
     if (!current) return false;
-    // Check specific route permission
     const req = routePermission(href);
-    if (!req) return true; // Public route
+    if (!req) return true;
     return can(current.role, req);
   };
 
@@ -167,7 +169,7 @@ export default function Navbar() {
         aria-current={isActive(item.href) ? "page" : undefined}
         className={cn(linkBase, isActive(item.href) ? linkActive : linkIdle, extra)}
       >
-        <Icon className="size-4 shrink-0" />
+        <Icon className="size-3.5 shrink-0" />
         {t(item.label)}
       </Link>
     );
@@ -175,24 +177,23 @@ export default function Navbar() {
 
   const SettingsIcon = settingsItem.icon;
 
-  // Hide navbar completely on public tracking pages
   if (pathname.startsWith("/driver") || pathname.startsWith("/track")) return null;
 
-  // Filter out groups that have NO visible items for this role
   const visibleGroups = groups.filter((g) => visible(g.items).length > 0);
 
   return (
     <nav ref={navRef} className="glass-strong sticky top-0 z-50 w-full rounded-none border-x-0 border-t-0">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-3">
-          <Link href="/dashboard" onClick={closeAll} className="flex items-center gap-2" aria-label="RestoOS home">
+          <Link href="/dashboard" onClick={closeAll} className="flex items-center gap-2" aria-label={t("nav.homeAria")}>
             <div className="flex size-8 items-center justify-center rounded-lg shadow-lg" style={{ background: "linear-gradient(135deg, var(--brand-soft), var(--brand-deep))" }}>
               <span className="text-lg font-bold text-white">R</span>
             </div>
             <span className="hidden text-xl font-bold text-white xl:block">RestoOS</span>
           </Link>
 
-          <div className="hidden flex-1 items-center gap-1 lg:flex">
+          {/* Center nav — visible lg+ */}
+          <div className="hidden flex-1 items-center gap-0.5 lg:flex">
             {visible(primary).map((item) => renderLink(item))}
             {visibleGroups.map((group) => {
               const items = visible(group.items);
@@ -208,9 +209,9 @@ export default function Navbar() {
                     onClick={() => setOpenGroup(open ? null : group.label)}
                     className={cn(linkBase, groupActive || open ? linkActive : linkIdle)}
                   >
-                    <GroupIcon className="size-4" />
-                    {group.label}
-                    <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+                    <GroupIcon className="size-3.5" />
+                    {t(group.label)}
+                    <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
                   </button>
                   {open && (
                     <div role="menu" className="animate-in fade-in-0 slide-in-from-top-1 absolute left-0 top-full z-50 mt-2 w-56 rounded-xl border border-white/10 bg-popover p-1.5 shadow-2xl duration-150">
@@ -224,25 +225,32 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2">
             <SessionBadge />
-            <LanguageSwitch />   {/* ← ADD THIS */}
-            <CurrencySwitch />
+
+            {/* Toggles only on xl+ where there's room */}
+            <div className="hidden items-center gap-2 xl:flex">
+              <LanguageSwitch />
+              <CurrencySwitch />
+            </div>
+
             {checkPermission(settingsItem.href) && (
               <Link
                 href={settingsItem.href}
                 onClick={closeAll}
-                title="Settings"
-                aria-label="Settings"
+                title={t("nav.settings")}
+                aria-label={t("nav.settings")}
                 className={cn("hidden rounded-lg border p-2 transition-colors lg:block", isActive(settingsItem.href) ? linkActive : linkIdle)}
               >
                 <SettingsIcon className="size-4" />
               </Link>
             )}
+
+            {/* Hamburger shows below xl so toggles are always reachable */}
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={mobileOpen}
-              className="rounded-lg border border-white/10 p-2 text-zinc-300 transition-colors hover:bg-white/10 lg:hidden"
+              className="rounded-lg border border-white/10 p-2 text-zinc-300 transition-colors hover:bg-white/10 xl:hidden"
             >
               {mobileOpen ? <X className="size-5" /> : <MenuIcon className="size-5" />}
             </button>
@@ -250,15 +258,24 @@ export default function Navbar() {
         </div>
 
         {mobileOpen && (
-          <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 pb-4 lg:hidden">
-            <div className="grid gap-1 pt-3">{visible(primary).map((item) => renderLink(item))}</div>
-            {visibleGroups.map((group) => (
-              <div key={group.label} className="mt-3">
-                <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{t(group.label)}</p>
-                <div className="grid gap-1">{visible(group.items).map((item) => renderLink(item))}</div>
-              </div>
-            ))}
-            {checkPermission(settingsItem.href) && <div className="mt-3 grid gap-1">{renderLink(settingsItem)}</div>}
+          <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 pb-4 xl:hidden">
+            {/* Toggles at top — always shown in drawer */}
+            <div className="flex items-center gap-2 border-b border-white/10 px-3 py-3">
+              <LanguageSwitch />
+              <CurrencySwitch />
+            </div>
+
+            {/* Nav items only when header nav is hidden (< lg) */}
+            <div className="lg:hidden">
+              <div className="grid gap-1 pt-3">{visible(primary).map((item) => renderLink(item))}</div>
+              {visibleGroups.map((group) => (
+                <div key={group.label} className="mt-3">
+                  <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{t(group.label)}</p>
+                  <div className="grid gap-1">{visible(group.items).map((item) => renderLink(item))}</div>
+                </div>
+              ))}
+              {checkPermission(settingsItem.href) && <div className="mt-3 grid gap-1">{renderLink(settingsItem)}</div>}
+            </div>
           </div>
         )}
       </div>
