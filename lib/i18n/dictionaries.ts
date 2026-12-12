@@ -545,6 +545,18 @@ export const dictionaries = {
       quickStatsOrders: "Orders", quickStatsMenu: "Menu Items",
       quickStatsIngredients: "Ingredients", quickStatsSuppliers: "Suppliers",
     },
+    landing: {
+      orderNow: "Order Now",
+      browseMenu: "Browse Menu",
+      readyIn: "Ready in 15–20 min",
+      freshDaily: "Fresh ingredients daily",
+      dineInTakeaway: "Dine-in & Takeaway",
+      popularDishes: "Popular Dishes",
+      tasteWaiting: "A taste of what's waiting for you",
+      menuLoading: "Menu is being prepared. Check back soon!",
+      viewFullMenu: "View Full Menu",
+      copyright: "© {year} Resto OS. All rights reserved.",
+    },
   },
   ar: {
     nav: {
@@ -1105,6 +1117,18 @@ export const dictionaries = {
       ordersTotal: "طلب إجمالي", menuItems: "صنف في القائمة",
       quickStatsOrders: "الطلبات", quickStatsMenu: "أصناف القائمة",
       quickStatsIngredients: "المكوّنات", quickStatsSuppliers: "الموردون",
+    },
+    landing: {
+      orderNow: "اطلب الآن",
+      browseMenu: "تصفح القائمة",
+      readyIn: "جاهز خلال 15–20 دقيقة",
+      freshDaily: "مكوّنات طازجة يومياً",
+      dineInTakeaway: "تناول في المطعم أو سفري",
+      popularDishes: "أطباق شائعة",
+      tasteWaiting: "لمحة مما ينتظرك",
+      menuLoading: "القائمة قيد التحضير. تحقق قريباً!",
+      viewFullMenu: "عرض القائمة الكاملة",
+      copyright: "© {year} Resto OS. جميع الحقوق محفوظة.",
     },
   },
 } as const;

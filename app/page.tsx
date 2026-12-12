@@ -7,21 +7,32 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { storage, type MenuItem } from "@/lib/storage";
 import { formatMoney } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function LandingPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [featuredItems, setFeaturedItems] = useState<MenuItem[]>([]);
+  const [year, setYear] = useState<number | null>(null);
+
+  // Category is a closed enum stored in English; translate for display only.
+  const catLabel = (c: string) => {
+    const k = `menu.cat.${c.toLowerCase()}`;
+    const v = t(k);
+    return v === k ? c : v;
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const items = storage.getMenuItems();
       setFeaturedItems(items.filter((i) => i.status === "available").slice(0, 6));
+      setYear(new Date().getFullYear());
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
   const startOrder = () => {
-  router.push("/order-online");
+    router.push("/order-online");
   };
 
   return (
@@ -39,10 +50,10 @@ export default function LandingPage() {
             Resto <span className="text-emerald-400">OS</span>
           </h1>
           <p className="text-xl text-zinc-400 max-w-2xl mx-auto mb-2">
-            Authentic flavors, served fresh. Order from your table in seconds.
+            {t("menu.tagline")}
           </p>
           <p className="text-sm text-zinc-500 mb-8">
-            Kigali • Open Daily 10:00 AM – 10:00 PM
+            {t("menu.hours")}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -50,15 +61,15 @@ export default function LandingPage() {
               onClick={startOrder}
               className="h-14 px-8 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-bold shadow-lg shadow-emerald-900/50 transition-all hover:scale-[1.03]"
             >
-              Order Now
+              {t("landing.orderNow")}
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
             <Button
-               onClick={() => router.push("/order-online")}
+              onClick={() => router.push("/order-online")}
               variant="outline"
               className="h-14 px-8 border-zinc-700 text-zinc-200 hover:bg-zinc-900 text-lg font-semibold"
             >
-              Browse Menu
+              {t("landing.browseMenu")}
             </Button>
           </div>
         </div>
@@ -69,15 +80,15 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
           <div className="flex items-center justify-center gap-2 text-sm text-zinc-300">
             <Clock className="w-4 h-4 text-emerald-400" />
-            <span>Ready in 15–20 min</span>
+            <span>{t("landing.readyIn")}</span>
           </div>
           <div className="flex items-center justify-center gap-2 text-sm text-zinc-300">
             <Star className="w-4 h-4 text-emerald-400" />
-            <span>Fresh ingredients daily</span>
+            <span>{t("landing.freshDaily")}</span>
           </div>
           <div className="flex items-center justify-center gap-2 text-sm text-zinc-300">
             <MapPin className="w-4 h-4 text-emerald-400" />
-            <span>Dine-in & Takeaway</span>
+            <span>{t("landing.dineInTakeaway")}</span>
           </div>
         </div>
       </div>
@@ -85,8 +96,8 @@ export default function LandingPage() {
       {/* ── Featured Menu ── */}
       <div className="max-w-5xl mx-auto px-6 py-14">
         <div className="text-center mb-10">
-          <h2 className="text-3xl font-bold text-white mb-2">Popular Dishes</h2>
-          <p className="text-zinc-400">A taste of whatSs waiting for you</p>
+          <h2 className="text-3xl font-bold text-white mb-2">{t("landing.popularDishes")}</h2>
+          <p className="text-zinc-400">{t("landing.tasteWaiting")}</p>
         </div>
 
         {featuredItems.length > 0 ? (
@@ -103,7 +114,7 @@ export default function LandingPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-white truncate">{item.name}</h3>
-                    <p className="text-xs text-zinc-500 mt-0.5">{item.category}</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">{catLabel(item.category)}</p>
                     <p className="text-emerald-400 font-bold mt-2">{formatMoney(item.price)}</p>
                   </div>
                 </CardContent>
@@ -112,7 +123,7 @@ export default function LandingPage() {
           </div>
         ) : (
           <div className="text-center py-12 text-zinc-500">
-            <p>Menu is being prepared. Check back soon!</p>
+            <p>{t("landing.menuLoading")}</p>
           </div>
         )}
 
@@ -122,7 +133,7 @@ export default function LandingPage() {
             variant="outline"
             className="border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/10 h-12 px-8"
           >
-            View Full Menu
+            {t("landing.viewFullMenu")}
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </div>
@@ -140,7 +151,9 @@ export default function LandingPage() {
             <span className="text-sm">KN 4 Ave, Kigali, Rwanda</span>
           </div>
           <p className="text-xs text-zinc-600 pt-4">
-            © {new Date().getFullYear()} Resto OS. All rights reserved.
+            {year !== null
+              ? t("landing.copyright").replace("{year}", String(year))
+              : ""}
           </p>
         </div>
       </footer>
