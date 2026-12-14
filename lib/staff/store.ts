@@ -2,10 +2,13 @@
  * STAFF ACCOUNTS AND ACTIVITY LOG: the only file that knows where they live.
  * Today everything is stored in this browser. When a server arrives, replace
  * the read/write helpers below and the pages keep working.
+ *
+ * DATA IS SCOPED PER-BRANCH via scopedKey() — see lib/branches/store.ts
  */
 import { storage } from "../storage";
 import { formatRwf } from "../currency";
 import { ACTIONS, ROLE_PERMISSIONS, type ActionId, type Permission, type Role, can as roleCan } from "./permissions";
+import { scopedKey } from "../branches/store";
 
 export interface StaffMember {
   id: string;
@@ -59,14 +62,14 @@ const LOCK_MINUTES = 5;
 const read = <T,>(key: string, fallback: T): T => {
   if (typeof window === "undefined") return fallback;
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(scopedKey(key));
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
   }
 };
 
-const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
+const write = (key: string, value: unknown) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
 
 const notify = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(STAFF_EVENT));
@@ -87,8 +90,8 @@ export function currentStaff(): StaffMember | null {
 export function staffSnapshot(): string {
   if (typeof window === "undefined") return "|";
   try {
-    const s = localStorage.getItem(K.session);
-    return `${localStorage.getItem(K.members) ?? ""}|${s ? (JSON.parse(s) as StaffSession).staff_id : ""}`;
+    const s = localStorage.getItem(scopedKey(K.session));
+    return `${localStorage.getItem(scopedKey(K.members)) ?? ""}|${s ? (JSON.parse(s) as StaffSession).staff_id : ""}`;
   } catch {
     return "|";
   }
@@ -97,7 +100,7 @@ export function staffSnapshot(): string {
 export function activitySnapshot(): string {
   if (typeof window === "undefined") return "";
   try {
-    const raw = localStorage.getItem(K.log) ?? "";
+    const raw = localStorage.getItem(scopedKey(K.log)) ?? "";
     return `${raw.length}:${raw.slice(-48)}`;
   } catch {
     return "";
@@ -252,7 +255,7 @@ export async function signIn(id: string, pin: string): Promise<SignInResult> {
 export function signOut(reason: "manual" | "idle" = "manual"): void {
   const cur = currentStaff();
   if (cur) logActivity("sign_out", reason === "idle" ? "Locked after being idle" : "Signed out", { actor: actorOf(cur) });
-  if (typeof window !== "undefined") localStorage.removeItem(K.session);
+  if (typeof window !== "undefined") localStorage.removeItem(scopedKey(K.session));
   notify();
 }
 
@@ -325,7 +328,7 @@ export function updateStaff(id: string, patch: Partial<Pick<StaffMember, "name" 
   if (patch.active !== undefined && patch.active !== old.active) changes.push(patch.active ? "switched on" : "switched off");
   if (patch.name && patch.name !== old.name) changes.push(`renamed from ${old.name}`);
   write(K.members, members.map((m) => (m.id === id ? next : m)));
-  if (patch.active === false && getSession()?.staff_id === id) localStorage.removeItem(K.session);
+  if (patch.active === false && getSession()?.staff_id === id) localStorage.removeItem(scopedKey(K.session));
   if (changes.length) logActivity("staff_updated", `${next.name}: ${changes.join(", ")}`, { target: next.name });
   notify();
 }
@@ -380,8 +383,8 @@ export function turnOffStaffMode(clearLog: boolean): void {
   requireStaffManager();
   const cur = currentStaff();
   if (!clearLog) logActivity("staff_updated", "Staff accounts switched off", { details: `${getStaff().length} accounts removed` });
-  [K.members, K.session, K.fails, K.recovery].forEach((k) => localStorage.removeItem(k));
-  if (clearLog) localStorage.removeItem(K.log);
+  [K.members, K.session, K.fails, K.recovery].forEach((k) => localStorage.removeItem(scopedKey(k)));
+  if (clearLog) localStorage.removeItem(scopedKey(K.log));
   if (!clearLog) {
     logActivity("staff_updated", `Staff accounts switched off by ${cur?.name ?? "the owner"}`, {
       actor: { id: null, name: cur?.name ?? "Owner", role: "system" },

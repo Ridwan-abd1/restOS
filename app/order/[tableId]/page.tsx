@@ -23,15 +23,20 @@ interface CartItem {
 }
 
 export default function CustomerOrderPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const params = useParams();
   const tableId = (params?.tableId as string) || "T1";
-  // Category is a closed enum stored in English; translate for display only.
+
   const catLabel = (c: string) => {
     const k = `menu.cat.${c.toLowerCase()}`;
     const v = t(k);
     return v === k ? c : v;
   };
+
+  const descFor = (item: MenuItem) =>
+    locale === "ar"
+      ? item.description_ar || item.description
+      : item.description || item.description_ar;
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -103,7 +108,6 @@ export default function CustomerOrderPage() {
     }
   };
 
-  // ── Confirmation screen ──
   if (orderConfirmed !== null) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-6">
@@ -138,7 +142,6 @@ export default function CustomerOrderPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 pb-28">
-      {/* Header */}
       <div className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 py-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div>
@@ -152,7 +155,6 @@ export default function CustomerOrderPage() {
         </div>
       </div>
 
-      {/* Menu */}
       <div className="max-w-2xl mx-auto p-4 space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-white mb-1">{t("table.menuTitle")}</h2>
@@ -162,6 +164,7 @@ export default function CustomerOrderPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {visibleItems.map((item) => {
             const isDelayed = item.status === "delayed";
+            const desc = descFor(item);
             return (
               <Card
                 key={item.id}
@@ -174,13 +177,16 @@ export default function CustomerOrderPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-white truncate">{item.name}</h3>
-                    <p className="text-xs text-zinc-500 mt-0.5">{catLabel(item.category)}</p>
+                    {desc && (
+                      <p className="text-sm text-zinc-400 mt-1 line-clamp-2">{desc}</p>
+                    )}
+                    <p className="text-xs text-zinc-500 mt-1">{catLabel(item.category)}</p>
                     <div className="flex items-center justify-between mt-2">
                       {isDelayed && item.prep_time_minutes && item.prep_time_minutes >= 10 && (
-                      <span className="text-[10px] text-amber-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {t("table.readyIn").replace("{min}", String(item.prep_time_minutes))}
-                      </span>
+                        <span className="text-[10px] text-amber-400 flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {t("table.readyIn").replace("{min}", String(item.prep_time_minutes))}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -198,7 +204,6 @@ export default function CustomerOrderPage() {
         )}
       </div>
 
-      {/* Floating Cart Button */}
       {totalItems > 0 && !isCartOpen && (
         <button
           onClick={() => setIsCartOpen(true)}
@@ -211,12 +216,10 @@ export default function CustomerOrderPage() {
         </button>
       )}
 
-      {/* Cart Drawer */}
       {isCartOpen && (
         <>
           <div className="fixed inset-0 bg-black/60 z-40" onClick={() => setIsCartOpen(false)} />
           <div className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 border-t border-zinc-800 rounded-t-3xl max-h-[90vh] flex flex-col">
-            {/* Header */}
             <div className="p-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
               <h2 className="text-lg font-bold text-white">{t("common.yourOrder")}</h2>
               <button onClick={() => setIsCartOpen(false)} className="text-zinc-400 hover:text-white">
@@ -224,7 +227,6 @@ export default function CustomerOrderPage() {
               </button>
             </div>
 
-            {/* Order Type Selector */}
             <div className="p-4 border-b border-zinc-800 shrink-0">
               <p className="text-xs text-zinc-500 mb-2 uppercase tracking-wider">{t("table.howWouldYouLike")}</p>
               <div className="grid grid-cols-2 gap-2">
@@ -253,7 +255,6 @@ export default function CustomerOrderPage() {
               </div>
             </div>
 
-            {/* Items List */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
                 <p className="text-center text-zinc-500 py-8">{t("menu.emptyCart")}</p>
@@ -285,7 +286,6 @@ export default function CustomerOrderPage() {
                       </div>
                     </div>
 
-                    {/* Notes Section */}
                     <div className="mt-2 pt-2 border-t border-zinc-800">
                       {editingNotesId === item.id ? (
                         <div className="space-y-2">
@@ -333,7 +333,6 @@ export default function CustomerOrderPage() {
               )}
             </div>
 
-            {/* Footer */}
             <div className="border-t border-zinc-800 p-4 space-y-3 shrink-0">
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between text-zinc-400">
@@ -357,8 +356,8 @@ export default function CustomerOrderPage() {
                 {isSubmitting
                   ? t("table.sending")
                   : orderType === "dine-in"
-                  ? t("table.sendToKitchenTable").replace("{tableId}", tableId)
-                  : t("table.sendToKitchenTakeaway")}
+                    ? t("table.sendToKitchenTable").replace("{tableId}", tableId)
+                    : t("table.sendToKitchenTakeaway")}
               </Button>
             </div>
           </div>

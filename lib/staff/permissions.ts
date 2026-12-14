@@ -1,4 +1,4 @@
-﻿/* Roles, permissions and the activity vocabulary. Pure data and functions: no storage, no React. */
+/* Roles, permissions and the activity vocabulary. Pure data and functions: no storage, no React. */
 
 export type Role = "owner" |"manager" |"waiter" |"kitchen";
 
@@ -48,6 +48,8 @@ export const can = (role: Role | null | undefined, p: Permission): boolean =>
 
 const ROUTES: [string, Permission][] = [
   ["/dashboard","reports"],
+  ["/orders","reports"],
+  ["/branches","settings"],
   ["/intelligence/demand","reports"],
   ["/intelligence/pricing","money"],
   ["/intelligence/shrinkage","inventory"],

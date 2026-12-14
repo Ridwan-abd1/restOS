@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,11 +9,9 @@ import {
   Users, UtensilsCrossed, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCurrency } from "@/lib/use-currency";
-import { exchangeRateLabel } from "@/lib/currency";
 import { SessionBadge } from "@/components/session-badge";
 import { useStaff } from "@/lib/staff/use-staff";
-import { routePermission, can } from "@/lib/staff/permissions";
+import { routePermission, can, isPublicPath } from "@/lib/staff/permissions";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
 type IconType = typeof ShoppingBag;
@@ -60,6 +59,7 @@ const groups: NavGroup[] = [
       { href: "/staff", label: "nav.staff", icon: Users },
       { href: "/activity", label: "nav.activity", icon: History },
       { href: "/settings", label: "nav.settings", icon: Settings },
+      { href: "/branches", label: "nav.branches", icon: ClipboardList },
     ],
   },
 ];
@@ -73,30 +73,6 @@ const linkIdle = "border-transparent text-zinc-400 hover:bg-white/10 hover:text-
 
 const emptySubscribe = () => () => {};
 
-function CurrencySwitch() {
-  const { t } = useI18n();
-  const { display, settings, setCurrency } = useCurrency();
-  const rateIsPlaceholder = display === "USD" && settings.rateUpdatedAt === "";
-  return (
-    <div role="group" aria-label={t("nav.displayCurrency")} className="flex items-center rounded-lg border border-white/10 bg-black/25 p-0.5 text-[10px] font-semibold">
-      {(["RWF", "USD"] as const).map((code) => (
-        <button
-          key={code}
-          type="button"
-          aria-pressed={display === code}
-          onClick={() => setCurrency({ display: code })}
-          title={code === "USD" ? t("nav.showInUsd").replace("{rate}", exchangeRateLabel(settings)) : t("nav.showInRwf")}
-          className={cn("rounded-md border px-1.5 py-0.5 transition-colors", display === code ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
-        >
-          {code}
-        </button>
-      ))}
-      {rateIsPlaceholder && (
-        <Link href="/settings" aria-label={t("nav.rateNotSetAria")} title={t("nav.rateNotSetTitle")} className="mx-1 size-2 rounded-full bg-amber-400" />
-      )}
-    </div>
-  );
-}
 function LanguageSwitch() {
   const { t, locale, setLocale } = useI18n();
   return (
@@ -116,15 +92,14 @@ function LanguageSwitch() {
     </div>
   );
 }
+
 export default function Navbar() {
   const pathname = usePathname();
   const { t } = useI18n();
-  // True only after hydration — gates permission filtering so server/client match.
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
-
   const { modeOn, current } = useStaff();
 
   const checkPermission = (href: string): boolean => {
@@ -177,7 +152,8 @@ export default function Navbar() {
 
   const SettingsIcon = settingsItem.icon;
 
-  if (pathname.startsWith("/driver") || pathname.startsWith("/track")) return null;
+  // Hide the entire admin navbar on ALL customer-facing public pages
+  if (isPublicPath(pathname)) return null;
 
   const visibleGroups = groups.filter((g) => visible(g.items).length > 0);
 
@@ -225,13 +201,10 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2">
             <SessionBadge />
-
-            {/* Toggles only on xl+ where there's room */}
+            {/* Language switch kept — users can always change language */}
             <div className="hidden items-center gap-2 xl:flex">
               <LanguageSwitch />
-              <CurrencySwitch />
             </div>
-
             {checkPermission(settingsItem.href) && (
               <Link
                 href={settingsItem.href}
@@ -243,8 +216,6 @@ export default function Navbar() {
                 <SettingsIcon className="size-4" />
               </Link>
             )}
-
-            {/* Hamburger shows below xl so toggles are always reachable */}
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
@@ -259,13 +230,10 @@ export default function Navbar() {
 
         {mobileOpen && (
           <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 pb-4 xl:hidden">
-            {/* Toggles at top — always shown in drawer */}
+            {/* Language switch in the drawer too */}
             <div className="flex items-center gap-2 border-b border-white/10 px-3 py-3">
               <LanguageSwitch />
-              <CurrencySwitch />
             </div>
-
-            {/* Nav items only when header nav is hidden (< lg) */}
             <div className="lg:hidden">
               <div className="grid gap-1 pt-3">{visible(primary).map((item) => renderLink(item))}</div>
               {visibleGroups.map((group) => (

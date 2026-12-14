@@ -1,3 +1,8 @@
+/**
+ * Loans layer — scoped per branch.
+ */
+import { scopedKey } from "./branches/store";
+
 export interface LoanItem {
   name: string;
   quantity: number;
@@ -21,7 +26,7 @@ const LOANS_KEY = "loans";
 export function getLoans(): Loan[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(LOANS_KEY);
+    const raw = localStorage.getItem(scopedKey(LOANS_KEY));
     return raw ? (JSON.parse(raw) as Loan[]) : [];
   } catch {
     return [];
@@ -31,7 +36,7 @@ export function getLoans(): Loan[] {
 function persist(loans: Loan[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(LOANS_KEY, JSON.stringify(loans));
+    localStorage.setItem(scopedKey(LOANS_KEY), JSON.stringify(loans));
   } catch {
     /* ignore */
   }

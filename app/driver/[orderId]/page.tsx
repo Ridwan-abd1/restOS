@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Phone, MapPin, Package, CheckCircle2, Navigation, Battery, AlertTriangle } from "lucide-react";
@@ -9,6 +8,16 @@ import { formatRwf } from "@/lib/currency";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
 type OrderStatus = "new" | "cooking" | "ready" | "out_for_delivery" | "delivered";
+
+// Proper Battery API types (not in standard TS lib)
+interface BatteryManager extends EventTarget {
+  level: number;
+  charging: boolean;
+  addEventListener(type: "levelchange" | "chargingchange", listener: () => void): void;
+}
+interface NavigatorWithBattery extends Navigator {
+  getBattery?: () => Promise<BatteryManager>;
+}
 
 export default function DriverOrderPage() {
   const { t } = useI18n();
@@ -29,44 +38,43 @@ export default function DriverOrderPage() {
 
   const [order, setOrder] = useState(() => storage.getOrders().find((o) => o.id === orderId));
   const [status, setStatus] = useState<OrderStatus>(order?.status ?? "new");
-  const [gpsActive, setGpsActive] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [batteryLevel, setBatteryLevel] = useState<number | null>(null);
   const [passcode, setPasscode] = useState("");
   const [needPass, setNeedPass] = useState(false);
   const lastPing = useRef(0);
 
-  // Fetch battery level (for the delivery desk alerts)
+  // ── DERIVED: GPS is active when out for delivery (no state, no warning)
+  const gpsActive = status === "out_for_delivery";
+  const isPickedUp = status === "out_for_delivery" || status === "delivered";
+  const isDelivered = status === "delivered";
+
+  // Battery level — runs once, uses callbacks (no React 19 warning)
   useEffect(() => {
-    const nav = navigator as any;
-    if (nav.getBattery) {
-      nav.getBattery().then((bat: any) => {
-        setBatteryLevel(Math.round(bat.level * 100));
-        bat.addEventListener("levelchange", () => setBatteryLevel(Math.round(bat.level * 100)));
-      }).catch(() => {});
-    }
+    const nav = navigator as NavigatorWithBattery;
+    if (!nav.getBattery) return;
+    let mounted = true;
+    nav.getBattery().then((bat) => {
+      if (!mounted) return;
+      setBatteryLevel(Math.round(bat.level * 100));
+      bat.addEventListener("levelchange", () => {
+        if (mounted) setBatteryLevel(Math.round(bat.level * 100));
+      });
+    }).catch(() => { /* battery API not available */ });
+    return () => { mounted = false; };
   }, []);
 
-  // 🛰️ LIVE GPS TRACKING
+  // 🛰️ LIVE GPS TRACKING — no setState calls in effect body
   useEffect(() => {
-    const isOnTheWay = status === "out_for_delivery";
-    if (!isOnTheWay) {
-      setGpsActive(false);
-      return;
-    }
-
+    if (!gpsActive) return;
     if (!navigator.geolocation) {
       setGpsError(t("driver.geoNotSupported"));
       return;
     }
-
-    setGpsActive(true);
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
         const { latitude, longitude, heading, speed } = position.coords;
         const now = Date.now();
-        
-        // Ping server every 5 seconds
         if (now - lastPing.current > 5000) {
           lastPing.current = now;
           const pingData = {
@@ -78,21 +86,16 @@ export default function DriverOrderPage() {
             speed: speed ?? 0,
             battery: batteryLevel,
           };
-          
-          staffApi.post(pingData).catch((err) => {
+          staffApi.post(pingData).catch((err: { status?: number }) => {
             if (err.status === 401) setNeedPass(true);
           });
         }
       },
-      (err) => {
-        setGpsError(err.message);
-        setGpsActive(false);
-      },
+      (err) => { setGpsError(err.message); },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
     );
-
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [status, orderId, batteryLevel]);
+  }, [gpsActive, orderId, batteryLevel, t]);
 
   if (!order) {
     return (
@@ -105,21 +108,16 @@ export default function DriverOrderPage() {
 
   const updateStatus = async (newStatus: OrderStatus) => {
     setStatus(newStatus);
-    
-    // Update local storage (for offline/demo)
-    storage.updateOrder(order.id, { 
-      status: newStatus, 
-      delivery_status: newStatus === "out_for_delivery" ? "out_for_delivery" : newStatus === "delivered" ? "delivered" : order.delivery_status 
+    storage.updateOrder(order.id, {
+      status: newStatus,
+      delivery_status: newStatus === "out_for_delivery" ? "out_for_delivery" : newStatus === "delivered" ? "delivered" : order.delivery_status,
     });
     setOrder({ ...order, status: newStatus });
-
-    // Sync to server
     try {
       await staffApi.post({ action: "set_status", delivery_id: orderId, status: newStatus });
-    } catch (err: any) {
-      if (err.status === 401) setNeedPass(true);
+    } catch (err: { status?: number } | undefined) {
+      if (err && err.status === 401) setNeedPass(true);
     }
-
     if (newStatus === "delivered") {
       setTimeout(() => router.push("/delivery"), 2000);
     }
@@ -129,9 +127,6 @@ export default function DriverOrderPage() {
     localStorage.setItem(STAFF_KEY, passcode);
     setNeedPass(false);
   };
-
-  const isPickedUp = status === "out_for_delivery" || status === "delivered";
-  const isDelivered = status === "delivered";
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 pb-24">
@@ -226,7 +221,6 @@ export default function DriverOrderPage() {
               <Package className="size-6" /> {t("driver.confirmPickedUp")}
             </button>
           )}
-
           {isPickedUp && !isDelivered && (
             <button
               onClick={() => updateStatus("delivered")}
@@ -235,7 +229,6 @@ export default function DriverOrderPage() {
               <CheckCircle2 className="size-6" /> {t("driver.confirmDelivered")}
             </button>
           )}
-
           {isDelivered && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center">
               <CheckCircle2 className="mx-auto mb-2 size-10 text-emerald-400" />

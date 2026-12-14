@@ -15,6 +15,16 @@ import { statusLabel, statusBadgeColor, prepTimeLabel } from "@/lib/availability
 import { addLoan } from "@/lib/loans";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
+const CATEGORY_KEY: Record<string, string> = {
+  All: "menu.cat.all",
+  Mains: "menu.cat.mains",
+  Sides: "menu.cat.sides",
+  Drinks: "menu.cat.drinks",
+  Desserts: "menu.cat.desserts",
+  Starters: "menu.cat.starters",
+};
+const catKey = (c: string) => CATEGORY_KEY[c] ?? c;
+
 interface CartItem {
   id: number;
   name: string;
@@ -58,7 +68,7 @@ function sendSMSBill(cart: CartItem[], total: number, t: (key: string) => string
 }
 
 export default function POSPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [currentTime, setCurrentTime] = useState("");
@@ -93,6 +103,11 @@ export default function POSPage() {
     if (hour < 17) return t("pos.goodAfternoon");
     return t("pos.goodEvening");
   };
+
+  const descFor = (item: MenuItem) =>
+    locale === "ar"
+      ? item.description_ar || item.description
+      : item.description || item.description_ar;
 
   const categories = [
     { name: "All", icon: null },
@@ -260,7 +275,7 @@ export default function POSPage() {
                   }`}
                 >
                   {cat.icon}
-                  {cat.name}
+                  {t(catKey(cat.name))}
                 </Button>
               ))}
             </div>
@@ -275,6 +290,7 @@ export default function POSPage() {
                 const available = isItemAvailable(item);
                 const status = item.status || "available";
                 const prepTime = prepTimeLabel(item.prep_time_minutes);
+                const desc = descFor(item);
                 return (
                   <Card
                     key={item.id}
@@ -288,16 +304,19 @@ export default function POSPage() {
                         <div className="w-16 h-16 bg-zinc-800/50 rounded-lg flex items-center justify-center text-3xl flex-shrink-0">
                           {item.image}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <h3 className="font-semibold text-white">{item.name}</h3>
-                          <p className="text-sm text-zinc-500 mt-1">{item.category}</p>
+                          {desc && (
+                            <p className="text-sm text-zinc-400 mt-1 line-clamp-2">{desc}</p>
+                          )}
+                          <p className="text-sm text-zinc-500 mt-1">{t(catKey(item.category))}</p>
                           <p className="text-lg font-bold text-emerald-400 mt-2">{formatMoney(item.price)}</p>
                           {status === "delayed" && prepTime && (
                             <p className="text-xs text-amber-400 mt-1">⏱️ {prepTime} {t("pos.prep")}</p>
                           )}
                         </div>
                       </div>
-                      <div className="flex flex-col items-end gap-2">
+                      <div className="flex flex-col items-end gap-2 shrink-0">
                         {available ? (
                           <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-600 transition-colors">
                             <Plus className="w-5 h-5 text-emerald-400 group-hover:text-white" />

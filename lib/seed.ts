@@ -1,11 +1,15 @@
 import type { Supplier, Ingredient, Purchase, PurchaseItem, Order, OrderItem, MenuItem } from "./storage";
 import { formatRwf } from "./currency";
+import { scopedKey } from "./branches/store";
 
 /**
  * DEMO DATA v2. Deterministic (same seed = identical numbers every time), money in RWF.
  * Busy lunch and dinner hours, strong and weak weekdays, dishes that sell at different
  * times of day, supplier deliveries with bills still unpaid, ingredient price rises, and
  * stock levels that follow from the purchases and the sales.
+ *
+ * ALL KEYS ARE SCOPED PER-BRANCH via scopedKey() — see lib/branches/store.ts
+ * Loading demo data on Branch A does not touch Branch B.
  */
 
 const SEED = 20261204;
@@ -115,7 +119,7 @@ const roundRwf = (n: number) => Math.round(n);
 
 export function generateDemoData() {
   if (typeof window === "undefined") return;
-  if (!window.confirm("Load FIXED demo data?\n\nThis overwrites all current data.\nSame seed = identical numbers every time.")) return;
+  if (!window.confirm("Load FIXED demo data?\n\nThis overwrites all current data in THIS BRANCH only.\nSame seed = identical numbers every time.")) return;
 
   const rand = mulberry32(SEED);
   const randInt = (a: number, b: number) => Math.floor(rand() * (b - a + 1)) + a;
@@ -265,8 +269,8 @@ export function generateDemoData() {
     };
   });
 
-  /* ---- save everything ---- */
-  const set = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v));
+  /* ---- save everything (branch-scoped) ---- */
+  const set = (k: string, v: unknown) => localStorage.setItem(scopedKey(k), JSON.stringify(v));
   set("suppliers", suppliers);
   set("ingredients", ingredients);
   set("purchases", purchases);
@@ -277,7 +281,7 @@ export function generateDemoData() {
     tolerance_pct: 5, target_margin_pct: 65, open_hour: 8, close_hour: 23,
     cash_on_hand: 4_200_000, cash_updated_at: new Date(now).toISOString(), min_reserve: 2_000_000, payment_terms_days: 14,
   });
-  ["inventoryDeductions", "availabilityEvents", "stockCounts"].forEach((k) => localStorage.removeItem(k));
+  ["inventoryDeductions", "availabilityEvents", "stockCounts"].forEach((k) => localStorage.removeItem(scopedKey(k)));
 
   const sum = (xs: number[]) => roundRwf(xs.reduce((a, b) => a + b, 0));
   const revenue = sum(orders.map((o) => o.total));
@@ -291,7 +295,7 @@ export function generateDemoData() {
   };
   console.log("=== SEED MANIFEST (ground truth, RWF) ===");
   console.log(JSON.stringify(manifest, null, 2));
-  localStorage.setItem("seedManifest", JSON.stringify(manifest));
+  localStorage.setItem(scopedKey("seedManifest"), JSON.stringify(manifest));
 
   alert(
     `Demo data loaded (seed ${SEED})\n\n` +
@@ -304,11 +308,11 @@ export function generateDemoData() {
 
 export function clearAllData() {
   if (typeof window === "undefined") return;
-  if (!window.confirm("Delete ALL data? This cannot be undone.")) return;
+  if (!window.confirm("Delete ALL data in THIS BRANCH? This cannot be undone.")) return;
   [
     "orders", "purchases", "ingredients", "suppliers", "menuItems", "fixedCosts", "seedManifest",
     "availabilityEvents", "inventoryDeductions", "stockCounts", "intelSettings",
-  ].forEach((k) => localStorage.removeItem(k));
-  alert("All data cleared.");
+  ].forEach((k) => localStorage.removeItem(scopedKey(k)));
+  alert("All data cleared for this branch.");
   window.location.reload();
 }

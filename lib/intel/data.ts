@@ -4,8 +4,12 @@
  * Two small additions to what the app already stores in the browser:
  *   "stockCounts"   - every stock count ever saved (one row per ingredient per count)
  *   "intelSettings" - tolerance, target margin, opening hours, cash on hand, payment terms
+ *
+ * BOTH KEYS ARE SCOPED PER-BRANCH via scopedKey().
  */
 import { storage, type Ingredient, type MenuItem, type Order, type Purchase, type Supplier } from "../storage";
+import { scopedKey } from "../branches/store";
+
 
 export type FixedCosts = ReturnType<typeof storage.getFixedCosts>;
 
@@ -62,7 +66,7 @@ export interface IntelData {
 
 const read = <T>(key: string, fallback: T): T => {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(scopedKey(key));
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -75,7 +79,7 @@ export function getSettings(): IntelSettings {
 
 export function saveSettings(patch: Partial<IntelSettings>): IntelSettings {
   const next = { ...getSettings(), ...patch };
-  localStorage.setItem("intelSettings", JSON.stringify(next));
+  localStorage.setItem(scopedKey("intelSettings"), JSON.stringify(next));
   return next;
 }
 
@@ -98,7 +102,7 @@ export const fixedMonthly = (f: FixedCosts) => f.rent + f.labor + f.utilities + 
 /** Saves a stock count and (optionally) makes the system stock equal to what was counted. */
 export function saveStockCounts(rows: StockCountRow[], applyToStock: boolean): void {
   const all = [...read<StockCountRow[]>("stockCounts", []), ...rows].slice(-3000);
-  localStorage.setItem("stockCounts", JSON.stringify(all));
+  localStorage.setItem(scopedKey("stockCounts"), JSON.stringify(all));
   if (applyToStock) {
     for (const r of rows) storage.updateIngredient(r.ingredient_id, { current_stock: r.counted });
     window.dispatchEvent(new Event("inventoryChange"));
@@ -111,7 +115,7 @@ export function markPurchasePaid(id: string, deductFromCash: boolean): void {
   const p = purchases.find((x) => x.id === id);
   if (!p || p.payment_status === "paid") return;
   p.payment_status = "paid";
-  localStorage.setItem("purchases", JSON.stringify(purchases));
+  localStorage.setItem(scopedKey("purchases"), JSON.stringify(purchases));
   if (deductFromCash) {
     const s = getSettings();
     saveSettings({ cash_on_hand: Math.round(s.cash_on_hand - p.total_cost) });

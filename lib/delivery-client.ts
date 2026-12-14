@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { DEFAULT_RESTAURANT, type LiveView, type RiderMe } from "./delivery-types";
 import type { Analytics } from "./delivery-analytics";
+import { scopedKey } from "./branches/store";
 
 /* Browser-side helpers for the delivery screens. */
 
@@ -25,6 +26,9 @@ async function call<T>(url: string, init: RequestInit): Promise<T> {
   return data as T;
 }
 
+// Raw read helper — callers decide whether to scope the key.
+// STAFF_KEY is intentionally NOT scoped: STAFF_PASSCODE is one server-side
+// env var per deployment, shared across every branch.
 const read = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -57,17 +61,17 @@ export interface RiderSession {
 export const riderSession = {
   get(): RiderSession | null {
     try {
-      const raw = read(RIDER_KEY);
+      const raw = read(scopedKey(RIDER_KEY));
       return raw ? (JSON.parse(raw) as RiderSession) : null;
     } catch {
       return null;
     }
   },
   set(s: RiderSession) {
-    localStorage.setItem(RIDER_KEY, JSON.stringify(s));
+    localStorage.setItem(scopedKey(RIDER_KEY), JSON.stringify(s));
   },
   clear() {
-    localStorage.removeItem(RIDER_KEY);
+    localStorage.removeItem(scopedKey(RIDER_KEY));
   },
 };
 
@@ -103,7 +107,7 @@ export const trackApi = {
 
 export function getRestaurant(): { lat: number; lng: number } {
   try {
-    const raw = read(RESTAURANT_KEY);
+    const raw = read(scopedKey(RESTAURANT_KEY));
     if (raw) {
       const p = JSON.parse(raw) as { lat: number; lng: number };
       if (Number.isFinite(p.lat) && Number.isFinite(p.lng)) return p;
@@ -115,7 +119,7 @@ export function getRestaurant(): { lat: number; lng: number } {
 }
 
 export function saveRestaurant(p: { lat: number; lng: number }) {
-  localStorage.setItem(RESTAURANT_KEY, JSON.stringify(p));
+  localStorage.setItem(scopedKey(RESTAURANT_KEY), JSON.stringify(p));
 }
 
 /* ---------------- polling that sleeps when the tab is hidden ---------------- */

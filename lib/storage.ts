@@ -1,7 +1,10 @@
 // =====================================================================
 // RestoOS storage layer (localStorage)
 // ALL MONEY IS STORED IN RWF. See lib/currency.ts for the USD view.
+// DATA IS SCOPED PER-BRANCH via scopedKey() Ã¢â‚¬â€ see lib/branches/store.ts
 // =====================================================================
+
+import { scopedKey } from "@/lib/branches/store";
 
 // ---------- Types ----------
 export interface Supplier {
@@ -83,11 +86,18 @@ export interface Order {
   delivery_pin?: string;
 }
 
+export interface MenuItemVariant {
+  label: string;
+  label_ar?: string;
+  price: number; // total price for this variant (RWF)
+}
 export interface MenuItem {
   id: number;
   name: string;
   name_ar?: string;
+  description?: string;
   description_ar?: string;
+  variants?: MenuItemVariant[];
   category: string;
   price: number;
   image: string;
@@ -111,16 +121,16 @@ const makeId = (prefix: string): string =>
 /** Round to 4 decimals so stock maths does not drift (0.1 + 0.2 problem). */
 const round4 = (n: number): number => Math.round(n * 10000) / 10000;
 
-// Default menu items (seeded on first load). Prices are in RWF.
+// Default menu items (seeded on first load of a branch). Prices are in RWF.
 export const defaultMenuItems: MenuItem[] = [
-  { id: 1, name: "Wagyu Beef Burger", category: "Mains", price: 18000, image: "ðŸ”" },
-  { id: 2, name: "Truffle Fries", category: "Sides", price: 8500, image: "ðŸŸ" },
-  { id: 3, name: "Spicy Tuna Roll", category: "Mains", price: 14000, image: "ðŸ£" },
-  { id: 4, name: "Matcha Latte", category: "Drinks", price: 6000, image: "ðŸµ" },
-  { id: 5, name: "Chocolate Lava Cake", category: "Desserts", price: 9000, image: "ðŸ°" },
-  { id: 6, name: "Caesar Salad", category: "Starters", price: 12000, image: "ðŸ¥—" },
-  { id: 7, name: "Margherita Pizza", category: "Mains", price: 16000, image: "ðŸ•" },
-  { id: 8, name: "Coca Cola", category: "Drinks", price: 3500, image: "ðŸ¥¤" },
+  { id: 1, name: "Wagyu Beef Burger", category: "Mains", price: 18000, image: "Ã°Å¸Ââ€" },
+  { id: 2, name: "Truffle Fries", category: "Sides", price: 8500, image: "Ã°Å¸ÂÅ¸" },
+  { id: 3, name: "Spicy Tuna Roll", category: "Mains", price: 14000, image: "Ã°Å¸ÂÂ£" },
+  { id: 4, name: "Matcha Latte", category: "Drinks", price: 6000, image: "Ã°Å¸ÂÂµ" },
+  { id: 5, name: "Chocolate Lava Cake", category: "Desserts", price: 9000, image: "Ã°Å¸ÂÂ°" },
+  { id: 6, name: "Caesar Salad", category: "Starters", price: 12000, image: "Ã°Å¸Â¥â€”" },
+  { id: 7, name: "Margherita Pizza", category: "Mains", price: 16000, image: "Ã°Å¸Ââ€¢" },
+  { id: 8, name: "Coca Cola", category: "Drinks", price: 3500, image: "Ã°Å¸Â¥Â¤" },
 ];
 
 // ---------- Storage helper ----------
@@ -128,13 +138,14 @@ export const storage = {
   // Suppliers
   getSuppliers: (): Supplier[] => {
     if (typeof window === "undefined") return [];
-    let suppliers = localStorage.getItem("suppliers");
+    const key = scopedKey("suppliers");
+    let suppliers = localStorage.getItem(key);
     if (!suppliers) {
       const sampleSuppliers: Supplier[] = [
         { id: "sup-1", name: "Fresh Farms Co.", contact: "John Doe - 555-0192", email: "john@freshfarms.com" },
         { id: "sup-2", name: "Premium Meats Ltd.", contact: "Sarah Smith - 555-0193", email: "sarah@premiummeats.com" },
       ];
-      localStorage.setItem("suppliers", JSON.stringify(sampleSuppliers));
+      localStorage.setItem(key, JSON.stringify(sampleSuppliers));
       suppliers = JSON.stringify(sampleSuppliers);
     }
     return JSON.parse(suppliers);
@@ -145,21 +156,22 @@ export const storage = {
     const suppliers = storage.getSuppliers();
     const newSupplier: Supplier = { ...supplier, id: makeId("sup") };
     suppliers.push(newSupplier);
-    localStorage.setItem("suppliers", JSON.stringify(suppliers));
+    localStorage.setItem(scopedKey("suppliers"), JSON.stringify(suppliers));
     return newSupplier;
   },
 
   // Ingredients (cost_per_unit in RWF)
   getIngredients: (): Ingredient[] => {
     if (typeof window === "undefined") return [];
-    let ingredients = localStorage.getItem("ingredients");
+    const key = scopedKey("ingredients");
+    let ingredients = localStorage.getItem(key);
     if (!ingredients) {
       const sampleIngredients: Ingredient[] = [
         { id: "ing-1", name: "Jasmine Rice", unit: "kg", current_stock: 2.5, cost_per_unit: 2500, reorder_threshold: 5, tracking_type: "recipe" },
         { id: "ing-2", name: "Wagyu Beef Patties", unit: "pieces", current_stock: 20, cost_per_unit: 4000, reorder_threshold: 10, tracking_type: "recipe" },
         { id: "ing-3", name: "Truffle Oil", unit: "liters", current_stock: 1.2, cost_per_unit: 45000, reorder_threshold: 2, tracking_type: "recipe" },
       ];
-      localStorage.setItem("ingredients", JSON.stringify(sampleIngredients));
+      localStorage.setItem(key, JSON.stringify(sampleIngredients));
       ingredients = JSON.stringify(sampleIngredients);
     }
     return JSON.parse(ingredients);
@@ -174,7 +186,7 @@ export const storage = {
       tracking_type: ingredient.tracking_type || "recipe",
     };
     ingredients.push(newIngredient);
-    localStorage.setItem("ingredients", JSON.stringify(ingredients));
+    localStorage.setItem(scopedKey("ingredients"), JSON.stringify(ingredients));
     return newIngredient;
   },
 
@@ -182,13 +194,13 @@ export const storage = {
     if (typeof window === "undefined") return;
     const ingredients = storage.getIngredients();
     const updated = ingredients.map((i: Ingredient) => (i.id === id ? { ...i, ...updates } : i));
-    localStorage.setItem("ingredients", JSON.stringify(updated));
+    localStorage.setItem(scopedKey("ingredients"), JSON.stringify(updated));
   },
 
   // Purchases (money in RWF)
   getPurchases: (): Purchase[] => {
     if (typeof window === "undefined") return [];
-    const purchases = localStorage.getItem("purchases");
+    const purchases = localStorage.getItem(scopedKey("purchases"));
     return purchases ? JSON.parse(purchases) : [];
   },
 
@@ -201,9 +213,9 @@ export const storage = {
       created_at: new Date().toISOString(),
     };
     purchases.push(newPurchase);
-    localStorage.setItem("purchases", JSON.stringify(purchases));
+    localStorage.setItem(scopedKey("purchases"), JSON.stringify(purchases));
 
-    // Update ingredient stock
+    // Update ingredient stock (same branch)
     const ingredients = storage.getIngredients();
     purchase.items.forEach((item) => {
       const ingredient = ingredients.find((i: Ingredient) => i.id === item.ingredient_id);
@@ -211,7 +223,7 @@ export const storage = {
         ingredient.current_stock = round4(ingredient.current_stock + item.quantity);
       }
     });
-    localStorage.setItem("ingredients", JSON.stringify(ingredients));
+    localStorage.setItem(scopedKey("ingredients"), JSON.stringify(ingredients));
 
     return newPurchase;
   },
@@ -219,7 +231,7 @@ export const storage = {
   // Orders (total in RWF)
   getOrders: (): Order[] => {
     if (typeof window === "undefined") return [];
-    const orders = localStorage.getItem("orders");
+    const orders = localStorage.getItem(scopedKey("orders"));
     return orders ? JSON.parse(orders) : [];
   },
 
@@ -234,9 +246,9 @@ export const storage = {
       order_number: highest + 1,
       delivery_pin: String(Math.floor(1000 + Math.random() * 9000)),
       created_at: new Date().toISOString(),
-};
+    };
     orders.push(newOrder);
-    localStorage.setItem("orders", JSON.stringify(orders));
+    localStorage.setItem(scopedKey("orders"), JSON.stringify(orders));
     return newOrder;
   },
 
@@ -244,15 +256,16 @@ export const storage = {
     if (typeof window === "undefined") return;
     const orders = storage.getOrders();
     const updated = orders.map((o: Order) => (o.id === id ? { ...o, ...updates } : o));
-    localStorage.setItem("orders", JSON.stringify(updated));
+    localStorage.setItem(scopedKey("orders"), JSON.stringify(updated));
   },
 
   // Menu Items (price in RWF)
   getMenuItems: (): MenuItem[] => {
     if (typeof window === "undefined") return [];
-    let items = localStorage.getItem("menuItems");
+    const key = scopedKey("menuItems");
+    let items = localStorage.getItem(key);
     if (!items) {
-      localStorage.setItem("menuItems", JSON.stringify(defaultMenuItems));
+      localStorage.setItem(key, JSON.stringify(defaultMenuItems));
       items = JSON.stringify(defaultMenuItems);
     }
     return JSON.parse(items);
@@ -267,7 +280,7 @@ export const storage = {
       recipe: item.recipe || [],
     };
     items.push(newItem);
-    localStorage.setItem("menuItems", JSON.stringify(items));
+    localStorage.setItem(scopedKey("menuItems"), JSON.stringify(items));
     return newItem;
   },
 
@@ -277,38 +290,38 @@ export const storage = {
     const updated = items.map((i: MenuItem) =>
       i.id === id ? { ...i, ...updates, recipe: updates.recipe !== undefined ? updates.recipe : i.recipe } : i
     );
-    localStorage.setItem("menuItems", JSON.stringify(updated));
+    localStorage.setItem(scopedKey("menuItems"), JSON.stringify(updated));
   },
 
   deleteMenuItem: (id: number): void => {
     if (typeof window === "undefined") return;
     const items = storage.getMenuItems().filter((i: MenuItem) => i.id !== id);
-    localStorage.setItem("menuItems", JSON.stringify(items));
+    localStorage.setItem(scopedKey("menuItems"), JSON.stringify(items));
   },
 
   // Delete helpers
   deleteOrder: (id: string): void => {
     if (typeof window === "undefined") return;
     const orders = storage.getOrders().filter((o: Order) => o.id !== id);
-    localStorage.setItem("orders", JSON.stringify(orders));
+    localStorage.setItem(scopedKey("orders"), JSON.stringify(orders));
   },
 
   deletePurchase: (id: string): void => {
     if (typeof window === "undefined") return;
     const purchases = storage.getPurchases().filter((p: Purchase) => p.id !== id);
-    localStorage.setItem("purchases", JSON.stringify(purchases));
+    localStorage.setItem(scopedKey("purchases"), JSON.stringify(purchases));
   },
 
   deleteSupplier: (id: string): void => {
     if (typeof window === "undefined") return;
     const suppliers = storage.getSuppliers().filter((s: Supplier) => s.id !== id);
-    localStorage.setItem("suppliers", JSON.stringify(suppliers));
+    localStorage.setItem(scopedKey("suppliers"), JSON.stringify(suppliers));
   },
 
   deleteIngredient: (id: string): void => {
     if (typeof window === "undefined") return;
     const ingredients = storage.getIngredients().filter((i: Ingredient) => i.id !== id);
-    localStorage.setItem("ingredients", JSON.stringify(ingredients));
+    localStorage.setItem(scopedKey("ingredients"), JSON.stringify(ingredients));
   },
 
   // Fixed Costs, MONTHLY, in RWF (for break-even calculations)
@@ -322,7 +335,7 @@ export const storage = {
   } => {
     const empty = { rent: 0, labor: 0, utilities: 0, insurance: 0, other: 0, lastUpdated: "" };
     if (typeof window === "undefined") return empty;
-    const costs = localStorage.getItem("fixedCosts");
+    const costs = localStorage.getItem(scopedKey("fixedCosts"));
     return costs ? JSON.parse(costs) : empty;
   },
 
@@ -335,13 +348,13 @@ export const storage = {
   }): void => {
     if (typeof window === "undefined") return;
     const withTimestamp = { ...costs, lastUpdated: new Date().toISOString() };
-    localStorage.setItem("fixedCosts", JSON.stringify(withTimestamp));
+    localStorage.setItem(scopedKey("fixedCosts"), JSON.stringify(withTimestamp));
   },
 
   // Inventory Deductions: the foundation for shrinkage detection
   getDeductions: (): InventoryDeduction[] => {
     if (typeof window === "undefined") return [];
-    const raw = localStorage.getItem("inventoryDeductions");
+    const raw = localStorage.getItem(scopedKey("inventoryDeductions"));
     return raw ? JSON.parse(raw) : [];
   },
 
@@ -430,9 +443,9 @@ export const storage = {
       return { ...ing, current_stock: round4(ing.current_stock - usage.totalQty) };
     });
 
-    localStorage.setItem("ingredients", JSON.stringify(updatedIngredients));
+    localStorage.setItem(scopedKey("ingredients"), JSON.stringify(updatedIngredients));
     localStorage.setItem(
-      "inventoryDeductions",
+      scopedKey("inventoryDeductions"),
       JSON.stringify([...existingDeductions, ...newDeductions].slice(-5000))
     );
 
@@ -469,7 +482,7 @@ export const storage = {
           }
         : i
     );
-    localStorage.setItem("menuItems", JSON.stringify(updated));
+    localStorage.setItem(scopedKey("menuItems"), JSON.stringify(updated));
     window.dispatchEvent(new Event("availabilityChange"));
   },
 

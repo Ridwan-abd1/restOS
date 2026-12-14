@@ -7,7 +7,11 @@
  *
  * This file has no React in it, so seed.ts, storage.ts and plain functions can use it.
  * Components should use the `useCurrency()` hook from "@/lib/use-currency".
+ *
+ * SCOPED PER-BRANCH: each branch can display its own currency/rate.
  */
+
+import { scopedKey } from "./branches/store";
 
 export type DisplayCurrency = "RWF" | "USD";
 
@@ -53,7 +57,7 @@ export function parseCurrencySettings(raw: string | null | undefined): CurrencyS
 export function getCurrencySettings(): CurrencySettings {
   if (typeof window === "undefined") return DEFAULT_CURRENCY_SETTINGS;
   try {
-    return parseCurrencySettings(localStorage.getItem(CURRENCY_STORAGE_KEY));
+    return parseCurrencySettings(localStorage.getItem(scopedKey(CURRENCY_STORAGE_KEY)));
   } catch {
     return DEFAULT_CURRENCY_SETTINGS;
   }
@@ -79,7 +83,7 @@ export function saveCurrencySettings(
 
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(CURRENCY_STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(scopedKey(CURRENCY_STORAGE_KEY), JSON.stringify(next));
       window.dispatchEvent(new Event(CURRENCY_EVENT));
     } catch {
       /* storage unavailable: keep going with the in-memory value */

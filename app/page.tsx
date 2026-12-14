@@ -10,17 +10,21 @@ import { formatMoney } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
 export default function LandingPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [featuredItems, setFeaturedItems] = useState<MenuItem[]>([]);
   const [year, setYear] = useState<number | null>(null);
 
-  // Category is a closed enum stored in English; translate for display only.
   const catLabel = (c: string) => {
     const k = `menu.cat.${c.toLowerCase()}`;
     const v = t(k);
     return v === k ? c : v;
   };
+
+  const descFor = (item: MenuItem) =>
+    locale === "ar"
+      ? item.description_ar || item.description
+      : item.description || item.description_ar;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -102,24 +106,30 @@ export default function LandingPage() {
 
         {featuredItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {featuredItems.map((item) => (
-              <Card
-                key={item.id}
-                onClick={startOrder}
-                className="bg-zinc-900 border-zinc-800 hover:border-emerald-500/50 transition-all cursor-pointer group"
-              >
-                <CardContent className="p-5 flex gap-4">
-                  <div className="w-16 h-16 bg-zinc-800 rounded-xl flex items-center justify-center text-3xl flex-shrink-0 group-hover:scale-110 transition-transform">
-                    {item.image}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-white truncate">{item.name}</h3>
-                    <p className="text-xs text-zinc-500 mt-0.5">{catLabel(item.category)}</p>
-                    <p className="text-emerald-400 font-bold mt-2">{formatMoney(item.price)}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            {featuredItems.map((item) => {
+              const desc = descFor(item);
+              return (
+                <Card
+                  key={item.id}
+                  onClick={startOrder}
+                  className="bg-zinc-900 border-zinc-800 hover:border-emerald-500/50 transition-all cursor-pointer group"
+                >
+                  <CardContent className="p-5 flex gap-4">
+                    <div className="w-16 h-16 bg-zinc-800 rounded-xl flex items-center justify-center text-3xl flex-shrink-0 group-hover:scale-110 transition-transform">
+                      {item.image}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-white truncate">{item.name}</h3>
+                      {desc && (
+                        <p className="text-sm text-zinc-400 mt-1 line-clamp-2">{desc}</p>
+                      )}
+                      <p className="text-xs text-zinc-500 mt-1">{catLabel(item.category)}</p>
+                      <p className="text-emerald-400 font-bold mt-2">{formatMoney(item.price)}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         ) : (
           <div className="text-center py-12 text-zinc-500">

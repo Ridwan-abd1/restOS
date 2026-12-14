@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect } from "react";
 import {
   Plus, Minus, ShoppingBag, X, CheckCircle2,
@@ -24,13 +23,18 @@ interface CartItem {
 type PaymentMethod = "cash" | "momo" | "airtel";
 
 export default function OnlineOrderPage() {
-  const { t } = useI18n();
-  // Category is a closed enum stored in English; translate for display only.
+  const { t, locale } = useI18n();
+
   const catLabel = (c: string) => {
     const k = `menu.cat.${c.toLowerCase()}`;
     const v = t(k);
     return v === k ? c : v;
   };
+
+  const descFor = (item: MenuItem) =>
+    locale === "ar"
+      ? item.description_ar || item.description
+      : item.description || item.description_ar;
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -39,7 +43,6 @@ export default function OnlineOrderPage() {
   const [orderConfirmed, setOrderConfirmed] = useState<number | null>(null);
   const [editingNotesId, setEditingNotesId] = useState<number | null>(null);
 
-  // Customer info
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -105,7 +108,6 @@ export default function OnlineOrderPage() {
         payment_method: paymentMethod,
       });
       storage.deductInventoryForOrder(order);
-
       setOrderConfirmed(order.order_number);
       setCart([]);
       setIsCartOpen(false);
@@ -120,7 +122,6 @@ export default function OnlineOrderPage() {
     }
   };
 
-  // ── Confirmation screen ──
   if (orderConfirmed !== null) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-6">
@@ -161,7 +162,6 @@ export default function OnlineOrderPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 pb-28">
-      {/* Header */}
       <div className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 py-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div>
@@ -175,27 +175,32 @@ export default function OnlineOrderPage() {
         </div>
       </div>
 
-      {/* Menu */}
       <div className="max-w-3xl mx-auto p-4 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {visibleItems.map((item) => (
-            <Card
-              key={item.id}
-              onClick={() => addToCart(item)}
-              className="bg-zinc-900 border-zinc-800 active:scale-[0.98] transition-transform cursor-pointer"
-            >
-              <CardContent className="p-4 flex gap-3">
-                <div className="w-14 h-14 bg-zinc-800 rounded-lg flex items-center justify-center text-2xl flex-shrink-0">
-                  {item.image}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-white truncate">{item.name}</h3>
-                  <p className="text-xs text-zinc-500 mt-0.5">{catLabel(item.category)}</p>
-                  <p className="text-emerald-400 font-bold mt-1">{formatMoney(item.price)}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {visibleItems.map((item) => {
+            const desc = descFor(item);
+            return (
+              <Card
+                key={item.id}
+                onClick={() => addToCart(item)}
+                className="bg-zinc-900 border-zinc-800 active:scale-[0.98] transition-transform cursor-pointer"
+              >
+                <CardContent className="p-4 flex gap-3">
+                  <div className="w-14 h-14 bg-zinc-800 rounded-lg flex items-center justify-center text-2xl flex-shrink-0">
+                    {item.image}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-white truncate">{item.name}</h3>
+                    {desc && (
+                      <p className="text-sm text-zinc-400 mt-1 line-clamp-2">{desc}</p>
+                    )}
+                    <p className="text-xs text-zinc-500 mt-1">{catLabel(item.category)}</p>
+                    <p className="text-emerald-400 font-bold mt-2">{formatMoney(item.price)}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
         {visibleItems.length === 0 && (
           <div className="text-center py-12 text-zinc-500">
@@ -204,7 +209,6 @@ export default function OnlineOrderPage() {
         )}
       </div>
 
-      {/* Floating Cart Button */}
       {totalItems > 0 && !isCartOpen && (
         <button
           onClick={() => setIsCartOpen(true)}
@@ -217,12 +221,10 @@ export default function OnlineOrderPage() {
         </button>
       )}
 
-      {/* Cart + Checkout Drawer */}
       {isCartOpen && (
         <>
           <div className="fixed inset-0 bg-black/60 z-40" onClick={() => setIsCartOpen(false)} />
           <div className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-900 border-t border-zinc-800 rounded-t-3xl max-h-[92vh] flex flex-col">
-            {/* Header */}
             <div className="p-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
               <h2 className="text-lg font-bold text-white">{t("common.yourOrder")}</h2>
               <button onClick={() => setIsCartOpen(false)} className="text-zinc-400 hover:text-white">
@@ -230,7 +232,6 @@ export default function OnlineOrderPage() {
               </button>
             </div>
 
-            {/* Items */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
                 <p className="text-center text-zinc-500 py-8">{t("menu.emptyCart")}</p>
@@ -255,7 +256,6 @@ export default function OnlineOrderPage() {
                         </button>
                       </div>
                     </div>
-                    {/* Notes */}
                     <div className="mt-2 pt-2 border-t border-zinc-800">
                       {editingNotesId === item.id ? (
                         <div className="space-y-2">
@@ -292,13 +292,11 @@ export default function OnlineOrderPage() {
                 ))
               )}
 
-              {/* ── Delivery Details Form ── */}
               {cart.length > 0 && (
                 <div className="space-y-4 pt-4 border-t border-zinc-800">
                   <h3 className="font-semibold text-white flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-emerald-400" /> {t("online.deliveryDetails")}
                   </h3>
-
                   <div className="space-y-3">
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
@@ -331,7 +329,6 @@ export default function OnlineOrderPage() {
                     </div>
                   </div>
 
-                  {/* Payment Method */}
                   <div>
                     <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
                       <CreditCard className="w-4 h-4 text-emerald-400" /> {t("online.paymentMethod")}
@@ -385,7 +382,6 @@ export default function OnlineOrderPage() {
               )}
             </div>
 
-            {/* Footer */}
             <div className="border-t border-zinc-800 p-4 space-y-3 shrink-0">
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between text-zinc-400">
@@ -409,8 +405,8 @@ export default function OnlineOrderPage() {
                 {isSubmitting
                   ? t("online.placing")
                   : !canSubmit
-                  ? t("online.fillDetails")
-                  : t("online.placeOrder").replace("{total}", formatMoney(total))}
+                    ? t("online.fillDetails")
+                    : t("online.placeOrder").replace("{total}", formatMoney(total))}
               </Button>
             </div>
           </div>

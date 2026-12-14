@@ -11,7 +11,6 @@ import { statusBadgeColor } from "@/lib/availability";
 import { PublicLocaleToggle } from "@/components/public-locale-toggle";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
-// Category keys stay English (used as state/DB values); only display is translated.
 const CATEGORY_KEY: Record<string, string> = {
   All: "menu.cat.all",
   Mains: "menu.cat.mains",
@@ -20,11 +19,9 @@ const CATEGORY_KEY: Record<string, string> = {
   Desserts: "menu.cat.desserts",
   Starters: "menu.cat.starters",
 };
+
 const catKey = (c: string) => CATEGORY_KEY[c] ?? c;
 
-// ─────────────────────────────────────────────────────────────
-// Hook: Live Countdown + auto-flip to Available at zero
-// ─────────────────────────────────────────────────────────────
 function useDelayedCountdown(
   status: string,
   prepMinutes: number | undefined,
@@ -42,19 +39,15 @@ function useDelayedCountdown(
 
   useEffect(() => {
     expiredRef.current = false;
-
     if (status !== "delayed" || !prepMinutes || !lastChange) {
       const t2 = setTimeout(() => setTimeLeft(""), 0);
       return () => clearTimeout(t2);
     }
-
     const targetTime = new Date(lastChange).getTime() + prepMinutes * 60000;
-
     const update = () => {
       const leftMs = Math.max(0, targetTime - Date.now());
       if (leftMs <= 0) {
         setTimeLeft(t("menu.countdownReady"));
-        // Auto-flip to available once, deferred to avoid setState-in-effect warning
         if (!expiredRef.current) {
           expiredRef.current = true;
           setTimeout(() => onExpireRef.current?.(), 0);
@@ -65,11 +58,8 @@ function useDelayedCountdown(
         setTimeLeft(`${m}:${s.toString().padStart(2, "0")}`);
       }
     };
-
-    // Defer first tick to next frame so we never setState synchronously in the effect
     const initialTimer = setTimeout(update, 0);
     const interval = setInterval(update, 1000);
-
     return () => {
       clearTimeout(initialTimer);
       clearInterval(interval);
@@ -79,17 +69,10 @@ function useDelayedCountdown(
   return timeLeft;
 }
 
-// ─────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────
 interface ExtendedMenuItem extends MenuItem {
   status: "available" | "delayed" | "unavailable";
 }
 
-// ─────────────────────────────────────────────────────────────
-// Delay Input: local state, commits only on Enter/blur
-// (fixes the "stuck on 30 / resets while typing" bug)
-// ─────────────────────────────────────────────────────────────
 function DelayInput({
   value,
   onCommit,
@@ -100,7 +83,6 @@ function DelayInput({
   const { t } = useI18n();
   const [draft, setDraft] = useState(value != null ? value.toString() : "");
 
-  // Keep draft in sync if the value changes externally
   useEffect(() => {
     const timer = setTimeout(() => setDraft(value != null ? value.toString() : ""), 0);
     return () => clearTimeout(timer);
@@ -111,7 +93,6 @@ function DelayInput({
     if (!isNaN(minutes) && minutes > 0) {
       if (minutes !== value) onCommit(minutes);
     } else {
-      // Invalid → revert to last good value
       setDraft(value != null ? value.toString() : "");
     }
   };
@@ -132,9 +113,6 @@ function DelayInput({
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// Component: Single Menu Item Card
-// ─────────────────────────────────────────────────────────────
 function MenuItemCard({
   item,
   onEdit,
@@ -150,10 +128,9 @@ function MenuItemCard({
     prepTime?: number
   ) => void;
 }) {
-  const { t } = useI18n();
-  // When countdown hits zero → auto-flip to available (persisted to storage)
-  const handleExpire = () => onUpdateStatus(item.id, "available", undefined);
+  const { t, locale } = useI18n();
 
+  const handleExpire = () => onUpdateStatus(item.id, "available", undefined);
   const countdown = useDelayedCountdown(
     item.status,
     item.prep_time_minutes,
@@ -162,6 +139,11 @@ function MenuItemCard({
   );
 
   const isReadyFlash = item.status === "delayed" && countdown === t("menu.countdownReady");
+
+  const displayDesc =
+    locale === "ar"
+      ? item.description_ar || item.description
+      : item.description || item.description_ar;
 
   return (
     <Card className="bg-zinc-900 border-zinc-800 transition-colors group">
@@ -174,15 +156,17 @@ function MenuItemCard({
           >
             {item.image}
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-semibold text-white group-hover:text-emerald-400 transition-colors">
               {item.name}
             </h3>
+            {displayDesc && (
+              <p className="text-sm text-zinc-400 mt-1 line-clamp-2 max-w-[300px]">{displayDesc}</p>
+            )}
             <p className="text-sm text-zinc-500 mt-1">{t(catKey(item.category))}</p>
             <p className="text-lg font-bold text-emerald-400 mt-2">
               ${item.price.toFixed(2)}
             </p>
-
             {item.status === "delayed" && (
               <p
                 className={`text-xs mt-1 flex items-center gap-1 font-mono font-bold ${
@@ -194,7 +178,6 @@ function MenuItemCard({
                 {isReadyFlash ? t("menu.readyFlash") : `⏱️ ${countdown || t("menu.countdownCalculating")}`}
               </p>
             )}
-
             {item.recipe && item.recipe.length > 0 && (
               <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
                 <Package className="w-3 h-3" /> {t("menu.recipeMapped").replace("{count}", String(item.recipe.length))}
@@ -202,7 +185,6 @@ function MenuItemCard({
             )}
           </div>
         </div>
-
         <div className="flex flex-col items-end gap-2">
           <div className="flex gap-1">
             <Button
@@ -222,7 +204,6 @@ function MenuItemCard({
               <Trash2 className="w-4 h-4" />
             </Button>
           </div>
-
           <div className="flex flex-col items-end gap-1">
             <select
               value={item.status ?? "available"}
@@ -240,7 +221,6 @@ function MenuItemCard({
               <option value="delayed">{t("menu.statusDelayed")}</option>
               <option value="unavailable">{t("menu.status86")}</option>
             </select>
-
             {(item.status ?? "available") === "delayed" && (
               <div className="flex items-center gap-1">
                 <DelayInput
@@ -250,7 +230,6 @@ function MenuItemCard({
                 <span className="text-[10px] text-zinc-500">{t("menu.minSuffix")}</span>
               </div>
             )}
-
             {item.status === "unavailable" && item.last_status_change && (
               <p className="text-[10px] text-zinc-500 text-right leading-tight">
                 {t("menu.soldOut")}
@@ -265,11 +244,9 @@ function MenuItemCard({
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// Component: Main Menu Management Page
-// ─────────────────────────────────────────────────────────────
 export default function MenuManagement() {
   const { t } = useI18n();
+
   const [menuItems, setMenuItems] = useState<ExtendedMenuItem[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -281,6 +258,9 @@ export default function MenuManagement() {
   const [formCategory, setFormCategory] = useState("Mains");
   const [formPrice, setFormPrice] = useState("");
   const [formImage, setFormImage] = useState("🍔");
+  const [formDescription, setFormDescription] = useState("");
+  const [formDescriptionAr, setFormDescriptionAr] = useState("");
+
   const [trackInventory, setTrackInventory] = useState(false);
   const [recipe, setRecipe] = useState<{ ingredient_id: string; quantity: number }[]>([]);
   const [selectedIngId, setSelectedIngId] = useState("");
@@ -313,6 +293,8 @@ export default function MenuManagement() {
       setFormCategory(item.category);
       setFormPrice(item.price.toString());
       setFormImage(item.image);
+      setFormDescription(item.description ?? "");
+      setFormDescriptionAr(item.description_ar ?? "");
       const hasRecipe = !!(item.recipe && item.recipe.length > 0);
       setTrackInventory(hasRecipe);
       setRecipe(hasRecipe ? item.recipe! : []);
@@ -322,6 +304,8 @@ export default function MenuManagement() {
       setFormCategory("Mains");
       setFormPrice("");
       setFormImage("🍔");
+      setFormDescription("");
+      setFormDescriptionAr("");
       setTrackInventory(false);
       setRecipe([]);
     }
@@ -377,6 +361,8 @@ export default function MenuManagement() {
       category: formCategory,
       price: parseFloat(formPrice),
       image: formImage,
+      description: formDescription.trim() || undefined,
+      description_ar: formDescriptionAr.trim() || undefined,
       recipe: trackInventory ? recipe : undefined,
     };
     if (editingItem) {
@@ -461,7 +447,6 @@ export default function MenuManagement() {
             />
           ))}
         </div>
-
         {filteredItems.length === 0 && (
           <div className="text-center py-12 text-zinc-500">
             {t("menu.noResults")}
@@ -484,6 +469,29 @@ export default function MenuManagement() {
                 onChange={(e) => setFormName(e.target.value)}
                 className="bg-zinc-950 border-zinc-800 text-white"
                 placeholder={t("menu.namePlaceholder")}
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">{t("menu.descriptionLabel")}</label>
+              <textarea
+                value={formDescription}
+                onChange={(e) => setFormDescription(e.target.value)}
+                rows={2}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
+                placeholder="e.g., Served with rice & chips, mildly spicy..."
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-zinc-400 block mb-1">{t("menu.descriptionArLabel")}</label>
+              <textarea
+                value={formDescriptionAr}
+                onChange={(e) => setFormDescriptionAr(e.target.value)}
+                rows={2}
+                dir="rtl"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"
+                placeholder="مثال: يُقدَّم مع الأرز والبطاطس، حار قليلاً..."
               />
             </div>
 
@@ -547,7 +555,6 @@ export default function MenuManagement() {
                   />
                 </button>
               </div>
-
               {trackInventory && (
                 <div className="space-y-3">
                   <div className="flex gap-2">
@@ -582,7 +589,6 @@ export default function MenuManagement() {
                       <Plus className="w-4 h-4" />
                     </Button>
                   </div>
-
                   {recipe.length > 0 ? (
                     <div className="bg-zinc-950 rounded-lg border border-zinc-800 p-3 space-y-2 max-h-40 overflow-y-auto">
                       <div className="flex items-center justify-between mb-2">

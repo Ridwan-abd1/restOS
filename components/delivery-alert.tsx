@@ -5,34 +5,35 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { storage } from "@/lib/storage";
 import { formatRwf } from "@/lib/currency";
+import { isPublicPath } from "@/lib/staff/permissions";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
 type Order = ReturnType<typeof storage.getOrders>[number];
 
 export function DeliveryAlert() {
   const { t } = useI18n();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const [alerts, setAlerts] = useState<Order[]>([]);
   const seenRef = useRef<Set<string>>(new Set());
   const initRef = useRef(false);
 
-  // ✅ FIX: All hooks MUST be called before any conditional returns.
-  // Load seen IDs ONCE on mount
+  const onPublicPage = isPublicPath(pathname);
+
+  // Hook 1 — load seen IDs once (always runs BEFORE any return)
   useEffect(() => {
     if (initRef.current) return;
     initRef.current = true;
     try {
       const stored = localStorage.getItem("deliveryAlertSeen");
-      if (stored) {
-        seenRef.current = new Set(JSON.parse(stored));
-      }
+      if (stored) seenRef.current = new Set(JSON.parse(stored));
     } catch {
       /* ignore parse errors */
     }
   }, []);
 
-  // Poll every 3 seconds
+  // Hook 2 — poll every 3s (always runs BEFORE any return)
   useEffect(() => {
+    if (onPublicPage) return; // never poll on customer pages
     const check = () => {
       const orders = storage.getOrders();
       const seen = seenRef.current;
@@ -52,18 +53,15 @@ export function DeliveryAlert() {
     check();
     const interval = setInterval(check, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [onPublicPage]);
 
-  // ✅ NOW it's safe to return early — all hooks have already been called
-  if (pathname.startsWith("/driver") || pathname.startsWith("/track")) {
-    return null;
-  }
+  // All hooks done — early returns are now safe
+  if (onPublicPage) return null;
+  if (alerts.length === 0) return null;
 
   const dismiss = (id: string) => {
     setAlerts((prev) => prev.filter((a) => a.id !== id));
   };
-
-  if (alerts.length === 0) return null;
 
   return (
     <div className="fixed right-4 top-20 z-50 flex flex-col gap-3">

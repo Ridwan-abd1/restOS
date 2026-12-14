@@ -13,6 +13,7 @@ import {
 } from "@/lib/currency";
 import { generateDemoData, clearAllData } from "@/lib/seed";
 import { useI18n } from "@/lib/i18n/use-i18n";
+import { DeliverySettingsCard } from "@/components/delivery-settings-card";
 
 // Inline mounted check — no setState in effect, no React 19 warning.
 const emptySubscribe = () => () => {};
@@ -170,6 +171,9 @@ export default function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* ── NEW: Delivery Pricing ── */}
+        <DeliverySettingsCard />
 
         {/* Demo Data */}
         <Card className="bg-zinc-900 border-zinc-800">
