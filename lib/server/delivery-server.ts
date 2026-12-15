@@ -1,4 +1,9 @@
-// Mocked Supabase client and helpers to allow Vercel build to pass.
+// Mocked Supabase-like client for localStorage demo build.
+
+interface MockQueryResult {
+  data: unknown;
+  error: unknown;
+}
 
 interface MockChain {
   select: (...args: unknown[]) => MockChain;
@@ -11,11 +16,11 @@ interface MockChain {
   lte: (col: string, val: unknown) => MockChain;
   order: (col: string, opts?: unknown) => MockChain;
   limit: (n: number) => MockChain;
-  single: () => Promise<{ data: unknown; error: unknown }>;
-  maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
+  single: () => Promise<MockQueryResult>;
+  maybeSingle: () => Promise<MockQueryResult>;
 }
 
-const createChain = (): MockChain => {
+const makeChain = (): MockChain => {
   const chain: MockChain = {
     select: () => chain,
     insert: () => chain,
@@ -33,7 +38,11 @@ const createChain = (): MockChain => {
   return chain;
 };
 
-export const db = () => ({ from: () => createChain() });
+interface MockDB {
+  from: (table: string) => MockChain;
+}
+
+export const db = (): MockDB => ({ from: () => makeChain() });
 
 export const fail = (msg: string, status: number = 400): Response =>
   new Response(JSON.stringify({ error: msg }), {
@@ -41,7 +50,6 @@ export const fail = (msg: string, status: number = 400): Response =>
     headers: { "Content-Type": "application/json" },
   });
 
-// Accepts functions returning Response, true, or void to satisfy all route handlers
 export const handle = async (
   fn: () => Promise<Response | true | void>
 ): Promise<Response> => {
@@ -72,6 +80,7 @@ export const must = (val: unknown, msg = "Missing"): unknown => {
 };
 
 export const newSalt = () => "mock-salt";
+
 export const applyStatus = async (_id: string, _status: unknown) => ({ data: null, error: null });
 export const recomputeEta = async (_id: string) => Date.now() + 15 * 60000;
 export const staffGuard = (_req: Request): true => true;
