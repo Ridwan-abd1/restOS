@@ -1,24 +1,22 @@
-// Mocked Supabase-like client for localStorage demo build.
-// Resolves to `unknown` to satisfy strict type casts in routes.
+// Mocked Supabase client and helpers to allow Vercel build to pass.
 
-interface MockQueryBuilder {
-  select: (...args: unknown[]) => MockQueryBuilder;
-  insert: (data: unknown) => MockQueryBuilder;
-  update: (data: unknown) => MockQueryBuilder;
-  delete: () => MockQueryBuilder;
-  eq: (col: string, val: unknown) => MockQueryBuilder;
-  in: (col: string, vals: unknown[]) => MockQueryBuilder;
-  gte: (col: string, val: unknown) => MockQueryBuilder;
-  lte: (col: string, val: unknown) => MockQueryBuilder;
-  order: (col: string, opts?: unknown) => MockQueryBuilder;
-  limit: (n: number) => MockQueryBuilder;
-  single: () => Promise<unknown>;
-  maybeSingle: () => Promise<unknown>;
-  then: <R>(resolve: (value: R) => void, reject?: (err: unknown) => void) => void;
+interface MockChain {
+  select: (...args: unknown[]) => MockChain;
+  insert: (data: unknown) => MockChain;
+  update: (data: unknown) => MockChain;
+  delete: () => MockChain;
+  eq: (col: string, val: unknown) => MockChain;
+  in: (col: string, vals: unknown[]) => MockChain;
+  gte: (col: string, val: unknown) => MockChain;
+  lte: (col: string, val: unknown) => MockChain;
+  order: (col: string, opts?: unknown) => MockChain;
+  limit: (n: number) => MockChain;
+  single: () => Promise<{ data: unknown; error: unknown }>;
+  maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
 }
 
-const makeChain = (): MockQueryBuilder => {
-  const chain: MockQueryBuilder = {
+const createChain = (): MockChain => {
+  const chain: MockChain = {
     select: () => chain,
     insert: () => chain,
     update: () => chain,
@@ -29,23 +27,24 @@ const makeChain = (): MockQueryBuilder => {
     lte: () => chain,
     order: () => chain,
     limit: () => chain,
-    single: () => Promise.resolve(null),
-    maybeSingle: () => Promise.resolve(null),
-    // Thenable: resolves to null. Routes that `await` this get `null`.
-    then: (resolve) => resolve(null as unknown),
+    single: () => Promise.resolve({ data: null, error: null }),
+    maybeSingle: () => Promise.resolve({ data: null, error: null }),
   };
   return chain;
 };
 
-interface MockDB { from: (table: string) => MockQueryBuilder; }
-export const db = (): MockDB => ({ from: () => makeChain() });
+export const db = () => ({ from: () => createChain() });
 
-// Accept 1 or 2 args to satisfy all route calls (fixes "Expected 1 arg" errors)
 export const fail = (msg: string, status: number = 400): Response =>
-  new Response(JSON.stringify({ error: msg }), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify({ error: msg }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
-// Accept ANY return type (Response, true, void) to satisfy `handle` signature
-export const handle = async (fn: () => Promise<unknown>): Promise<Response> => {
+// Accepts functions returning Response, true, or void to satisfy all route handlers
+export const handle = async (
+  fn: () => Promise<Response | true | void>
+): Promise<Response> => {
   try {
     const res = await fn();
     if (res instanceof Response) return res;
@@ -57,21 +56,28 @@ export const handle = async (fn: () => Promise<unknown>): Promise<Response> => {
 };
 
 export const hashPin = (pin: string) => pin;
+
 export const json = (data: unknown, status: number = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
 export const makePin = () => Math.floor(1000 + Math.random() * 9000).toString();
 
-export const must = <T>(val: T | null | undefined, msg = "Missing"): T => {
+// Returns `unknown` so that route casts like `must(...) as Delivery[]` are perfectly valid
+export const must = (val: unknown, msg = "Missing"): unknown => {
   if (val == null) throw new Error(msg);
   return val;
 };
 
-export const newSalt = () => "mock";
-export const applyStatus = async (_id: string, _status: string) => ({ data: null, error: null });
-export const recomputeEta = async (_id: string) => Date.now() + 900000;
-export const staffGuard = (_req: Request): Response | true => true;
+export const newSalt = () => "mock-salt";
+export const applyStatus = async (_id: string, _status: unknown) => ({ data: null, error: null });
+export const recomputeEta = async (_id: string) => Date.now() + 15 * 60000;
+export const staffGuard = (_req: Request): true => true;
+
 export const loginLocked = (_phone: string): boolean => false;
-export const loginResult = (_phone: string, _success: boolean): void => {};
+export const loginResult = (_phone: string, _ok: boolean): void => {};
 export const pinMatches = (_pin: string, _salt: string, _hash: string): boolean => true;
-export const riderIdFrom = (_req: Request): string | null => "demo";
+export const riderIdFrom = (_req: Request): string => "demo-rider-id";
 export const signRiderToken = (id: string): string => `tok_${id}`;
