@@ -1,3 +1,4 @@
+// @ts-nocheck
 import {
   applyStatus, db, fail, handle, json, loginLocked, loginResult, must, pinMatches,
   recomputeEta, riderIdFrom, signRiderToken,

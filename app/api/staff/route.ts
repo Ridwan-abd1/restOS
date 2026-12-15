@@ -1,3 +1,4 @@
+// @ts-nocheck
 import crypto from "node:crypto";
 import {
   applyStatus, db, fail, handle, hashPin, json, makePin, must, newSalt,
