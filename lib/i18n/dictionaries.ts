@@ -521,6 +521,8 @@ export const dictionaries = {
       validRateAlert: "Please enter a valid exchange rate",
       currencySaved: "Currency settings saved",
       restaurantSaved: "Restaurant info saved",
+      appearanceTitle: "Appearance",
+      appearanceDesc: "Choose the visual theme for this device. Changes apply instantly.",
     },
     intelligence: {
       title: "Intelligence",
@@ -584,6 +586,20 @@ export const dictionaries = {
       addressPlaceholder: "e.g. KN 4 Ave, Kigali",
       phoneLabel: "Phone",
       timezoneLabel: "Timezone",
+    },
+    theme: {
+      emerald: {
+        name: "Emerald",
+        desc: "Dark theme with emerald accents. Default.",
+      },
+      liquid_frost: {
+        name: "Liquid Frost",
+        desc: "Light silver theme with a cloudy glass finish.",
+      },
+      savanna_ember: {
+        name: "Savanna Ember",
+        desc: "Warm cream theme with orange and chili accents.",
+      },
     },
   },
   ar: {
@@ -1122,6 +1138,8 @@ export const dictionaries = {
       validRateAlert: "يرجى إدخال سعر صرف صالح",
       currencySaved: "تم حفظ إعدادات العملة",
       restaurantSaved: "تم حفظ معلومات المطعم",
+      appearanceTitle: "المظهر",
+      appearanceDesc: "اختر النمط البصري لهذا الجهاز. تُطبَّق التغييرات فوراً.",
     },
     intelligence: {
       title: "الذكاء",
@@ -1185,6 +1203,20 @@ export const dictionaries = {
       addressPlaceholder: "مثال: KN 4 Ave، كيغالي",
       phoneLabel: "الهاتف",
       timezoneLabel: "المنطقة الزمنية",
+    },
+    theme: {
+      emerald: {
+        name: "زمرد",
+        desc: "نمط داكن بلمسات زمردية. الافتراضي.",
+      },
+      liquid_frost: {
+        name: "صقيع سائل",
+        desc: "نمط فاتح فضي بلمسة زجاجية ضبابية.",
+      },
+      savanna_ember: {
+        name: "جمر السافانا",
+        desc: "نمط كريمي دافئ بلمسات برتقالية وحمراء.",
+      },
     },
   },
 } as const;

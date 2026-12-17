@@ -14,7 +14,7 @@ import {
 import { generateDemoData, clearAllData } from "@/lib/seed";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { DeliverySettingsCard } from "@/components/delivery-settings-card";
-
+import { useTheme } from "@/lib/use-theme";
 // Inline mounted check — no setState in effect, no React 19 warning.
 const emptySubscribe = () => () => {};
 function useMounted() {
@@ -30,6 +30,7 @@ export default function SettingsPage() {
     rateUpdatedAt: "",
   });
   const [rateInput, setRateInput] = useState(DEFAULT_RATE.toString());
+  const { theme, setTheme, themes } = useTheme();
   const [restaurant, setRestaurant] = useState({
     name: "Our Restaurant",
     momoNumber: "078X-XXX-XXX",
@@ -126,6 +127,40 @@ export default function SettingsPage() {
               <Button onClick={handleSaveCurrency} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
                 <Save className="w-4 h-4" /> {t("settings.saveCurrency")}
               </Button>
+            </div>
+          </CardContent>
+        </Card>
+        {/* Appearance */}
+        <Card className="bg-zinc-900 border-zinc-800">
+          <CardContent className="p-6 space-y-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Store className="w-5 h-5 text-emerald-400" />
+              <h2 className="text-lg font-bold text-white">{t("settings.appearanceTitle")}</h2>
+            </div>
+            <p className="text-xs text-zinc-500">{t("settings.appearanceDesc")}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {themes.map((th) => {
+                const active = theme === th.id;
+                const nameKey = `theme.${th.id.replace("-", "_")}.name`;
+                const descKey = `theme.${th.id.replace("-", "_")}.desc`;
+                return (
+                  <button key={th.id} type="button" onClick={() => setTheme(th.id)}
+                    className={`flex flex-col gap-3 rounded-xl border-2 p-4 text-left transition-all ${
+                      active ? "border-emerald-500 bg-emerald-500/5" : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"
+                    }`}>
+                    <div className="flex h-16 items-center gap-2 rounded-lg p-2" style={{ background: th.swatch.bg }}>
+                      <span className="block h-6 flex-1 rounded" style={{ background: th.swatch.accent }} />
+                      <span className="block h-6 flex-1 rounded" style={{ background: th.swatch.text, opacity: 0.7 }} />
+                    </div>
+                    <div>
+                      <p className={`text-sm font-semibold ${active ? "text-emerald-400" : "text-white"}`}>
+                        {t(nameKey)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-zinc-500">{t(descKey)}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </CardContent>
         </Card>

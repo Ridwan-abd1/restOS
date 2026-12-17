@@ -4,25 +4,21 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3, BookOpen, ChefHat, ChevronDown, ClipboardList, History, Menu as MenuIcon, Package,
-  QrCode, Receipt, Settings, ShoppingBag, Store, TrendingUp, Truck,
-  Users, UtensilsCrossed, X,
+  BarChart3, BookOpen, ChefHat, ChevronDown, ClipboardList, History,
+  Menu as MenuIcon, MoreVertical, Package, QrCode, Receipt, Settings, ShoppingBag,
+  Store, TrendingUp, Truck, Users, UtensilsCrossed, X,
 } from "lucide-react";
+
 import { cn } from "@/lib/utils";
+import { useCurrency } from "@/lib/use-currency";
+import { exchangeRateLabel } from "@/lib/currency";
 import { SessionBadge } from "@/components/session-badge";
 import { useStaff } from "@/lib/staff/use-staff";
 import { routePermission, can, isPublicPath } from "@/lib/staff/permissions";
 import { useI18n } from "@/lib/i18n/use-i18n";
 
 type IconType = typeof ShoppingBag;
-
-type NavItem = {
-  href: string;
-  label: string;
-  icon: IconType;
-  ready?: boolean;
-};
-
+type NavItem = { href: string; label: string; icon: IconType; ready?: boolean };
 type NavGroup = { label: string; icon: IconType; items: NavItem[] };
 
 const primary: NavItem[] = [
@@ -31,14 +27,13 @@ const primary: NavItem[] = [
   { href: "/kitchen", label: "nav.kitchen", icon: ChefHat },
   { href: "/delivery", label: "nav.delivery", icon: Truck },
   { href: "/menu", label: "nav.menu", icon: UtensilsCrossed },
-  { href: "/orders", label: "nav.orders", icon: Package },
+
   { href: "/admin/qr", label: "nav.qr", icon: QrCode },
 ];
 
 const groups: NavGroup[] = [
   {
-    label: "nav.manage",
-    icon: Package,
+    label: "nav.manage", icon: Package,
     items: [
       { href: "/recipes", label: "nav.recipes", icon: BookOpen },
       { href: "/ingredients", label: "nav.ingredients", icon: Package },
@@ -48,13 +43,11 @@ const groups: NavGroup[] = [
     ],
   },
   {
-    label: "nav.intelligence",
-    icon: TrendingUp,
+    label: "nav.intelligence", icon: TrendingUp,
     items: [{ href: "/intelligence", label: "nav.hub", icon: TrendingUp }],
   },
   {
-    label: "nav.system",
-    icon: Settings,
+    label: "nav.system", icon: Settings,
     items: [
       { href: "/staff", label: "nav.staff", icon: Users },
       { href: "/activity", label: "nav.activity", icon: History },
@@ -65,40 +58,89 @@ const groups: NavGroup[] = [
 ];
 
 const settingsItem: NavItem = { href: "/settings", label: "nav.settings", icon: Settings };
-
-const linkBase =
-  "flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors";
-const linkActive = "glass-brand";
-const linkIdle = "border-transparent text-zinc-400 hover:bg-white/10 hover:text-white";
-
 const emptySubscribe = () => () => {};
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Branding (fixed across all themes) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+const BRAND_A = "SAVANNA";
+const BRAND_B = "KITCHEN";
+const BRAND_TAGLINE = "Fresh Food, Great Taste";
+
+function SavannaLogoMark({ className = "size-9" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 300 280" role="img" aria-label="Savanna Kitchen logo"
+      className={className} xmlns="http://www.w3.org/2000/svg" fill="none">
+      <path d="M91 153C65 148 49 128 53 103C57 77 82 61 108 68C115 37 143 19 173 24C194 27 209 41 217 60C242 45 273 55 285 81C299 111 281 143 254 151L255 199C254 209 246 216 236 216H115C105 216 97 210 96 201L91 153Z"
+        stroke="#FFF6EC" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M176 203C143 178 149 144 169 118C174 139 186 145 190 157C204 135 210 111 207 87C239 120 249 148 240 174C234 194 217 207 196 211Z"
+        fill="#F4B64B" />
+      <path d="M194 199C180 184 184 166 197 151C198 164 208 169 210 180C213 190 205 199 194 199Z"
+        fill="#CF3028" />
+      <path d="M53 226C105 205 183 205 251 224C225 249 167 260 111 249C88 245 67 237 53 226Z"
+        fill="#FFF6EC" />
+      <path d="M55 222C110 201 186 202 250 222" stroke="#F4B64B" strokeWidth="8" strokeLinecap="round" />
+      <path d="M70 253C118 271 194 271 245 250" stroke="#FFF6EC" strokeWidth="8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CurrencySwitch() {
+  const { t } = useI18n();
+  const { display, settings, setCurrency } = useCurrency();
+  const rateIsPlaceholder = display === "USD" && settings.rateUpdatedAt === "";
+  return (
+    <div role="group" aria-label={t("nav.displayCurrency")} className="glass-panel flex items-center gap-1 rounded-xl p-1">
+      {(["RWF", "USD"] as const).map((code) => {
+        const active = display === code;
+        return (
+          <button key={code} type="button" aria-pressed={active}
+            onClick={() => setCurrency({ display: code })}
+            title={code === "USD"
+              ? t("nav.showInUsd").replace("{rate}", exchangeRateLabel(settings))
+              : t("nav.showInRwf")}
+            className={cn("rounded-lg border px-2 py-1 text-[10px] font-bold transition-colors",
+              active ? "btn-glass-primary"
+                : "border-transparent text-[var(--theme-text-muted)] hover:bg-[var(--theme-surface-hover)] hover:text-[var(--theme-text-primary)]")}
+          >
+            {code}
+          </button>
+        );
+      })}
+      {rateIsPlaceholder && (
+        <Link href="/settings" aria-label={t("nav.rateNotSetAria")} title={t("nav.rateNotSetTitle")}
+          className="mx-1 size-2 rounded-full bg-amber-500 ring-2 ring-amber-500/20" />
+      )}
+    </div>
+  );
+}
 
 function LanguageSwitch() {
   const { t, locale, setLocale } = useI18n();
   return (
-    <div role="group" aria-label={t("nav.language")} className="flex items-center rounded-lg border border-white/10 bg-black/25 p-0.5 text-[10px] font-semibold">
-      <button
-        onClick={() => setLocale("en")}
-        className={cn("rounded-md border px-1.5 py-0.5 transition-colors", locale === "en" ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
-      >
-        EN
-      </button>
-      <button
-        onClick={() => setLocale("ar")}
-        className={cn("rounded-md border px-1.5 py-0.5 transition-colors", locale === "ar" ? "glass-brand" : "border-transparent text-zinc-400 hover:text-white")}
-      >
-        AR
-      </button>
+    <div role="group" aria-label={t("nav.language")} className="glass-panel flex items-center gap-1 rounded-xl p-1">
+      {(["en", "ar"] as const).map((code) => {
+        const active = locale === code;
+        return (
+          <button key={code} type="button" aria-pressed={active}
+            onClick={() => setLocale(code)}
+            className={cn("rounded-lg border px-2 py-1 text-[10px] font-bold transition-colors",
+              active ? "btn-glass-primary"
+                : "border-transparent text-[var(--theme-text-muted)] hover:bg-[var(--theme-surface-hover)] hover:text-[var(--theme-text-primary)]")}
+          >
+            {code.toUpperCase()}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const { modeOn, current } = useStaff();
 
@@ -111,87 +153,110 @@ export default function Navbar() {
     return can(current.role, req);
   };
 
-  const visible = (items: NavItem[]) => items.filter((i) => i.ready !== false && checkPermission(i.href));
+  const visible = (items: NavItem[]) =>
+    items.filter((item) => item.ready !== false && checkPermission(item.href));
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+  }, [locale]);
 
   useEffect(() => {
     try {
-      if (localStorage.getItem("restoMotion") === "off") document.documentElement.dataset.motion = "off";
+      if (localStorage.getItem("restoMotion") === "off") {
+        document.documentElement.dataset.motion = "off";
+      }
     } catch { /* ignore */ }
   }, []);
 
   useEffect(() => {
-    if (!openGroup) return;
-    const onPointerDown = (e: PointerEvent) => { if (!navRef.current?.contains(e.target as Node)) setOpenGroup(null); };
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenGroup(null); };
+    if (!openGroup && !moreOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) { setOpenGroup(null); setMoreOpen(false); }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenGroup(null);
+    };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [openGroup]);
+  }, [openGroup, moreOpen]);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
-  const closeAll = () => { setOpenGroup(null); setMobileOpen(false); };
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const closeAll = () => { setOpenGroup(null); setMobileOpen(false); setMoreOpen(false); };
 
   const renderLink = (item: NavItem, extra?: string) => {
     const Icon = item.icon;
     return (
-      <Link
-        key={item.href}
-        href={item.href}
-        onClick={closeAll}
+      <Link key={item.href} href={item.href} onClick={closeAll}
         aria-current={isActive(item.href) ? "page" : undefined}
-        className={cn(linkBase, isActive(item.href) ? linkActive : linkIdle, extra)}
+        className={cn("nav-link-glass whitespace-nowrap text-sm",
+          isActive(item.href) && "is-active", extra)}
       >
-        <Icon className="size-3.5 shrink-0" />
-        {t(item.label)}
+        <Icon className="size-4 shrink-0" />
+        <span>{t(item.label)}</span>
       </Link>
     );
   };
 
   const SettingsIcon = settingsItem.icon;
-
-  // Hide the entire admin navbar on ALL customer-facing public pages
   if (isPublicPath(pathname)) return null;
-
-  const visibleGroups = groups.filter((g) => visible(g.items).length > 0);
+  const visibleGroups = groups.filter((group) => visible(group.items).length > 0);
 
   return (
-    <nav ref={navRef} className="glass-strong sticky top-0 z-50 w-full rounded-none border-x-0 border-t-0">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-3">
-          <Link href="/dashboard" onClick={closeAll} className="flex items-center gap-2" aria-label={t("nav.homeAria")}>
-            <div className="flex size-8 items-center justify-center rounded-lg shadow-lg" style={{ background: "linear-gradient(135deg, var(--brand-soft), var(--brand-deep))" }}>
-              <span className="text-lg font-bold text-white">R</span>
-            </div>
-            <span className="hidden text-xl font-bold text-white xl:block">RestoOS</span>
+    <nav ref={navRef} aria-label="Savanna Kitchen navigation"
+      className="navbar-shell sticky top-0 z-50 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-[1760px] rounded-2xl">
+      <div className="mx-auto max-w-[1760px] px-3 sm:px-5 lg:px-6">
+        <div className="flex min-h-16 items-center justify-between gap-3 py-2">
+          <Link href="/dashboard" onClick={closeAll}
+            className="group flex shrink-0 items-center gap-2.5" aria-label="Savanna Kitchen home">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+              style={{
+                background: "linear-gradient(145deg, #f68a39, #d93428)",
+                boxShadow: "0 8px 18px rgba(207, 48, 40, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.4)",
+              }}>
+              <SavannaLogoMark className="size-9" />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="text-[17px] font-black tracking-tight sm:text-lg"
+                style={{ color: "var(--theme-text-primary)" }}>
+                {BRAND_A} <strong style={{ color: "var(--theme-accent)" }}>{BRAND_B}</strong>
+              </span>
+              <span className="mt-1 text-[9px] font-semibold uppercase tracking-[.19em]"
+                style={{ color: "var(--theme-text-muted)" }}>
+                {BRAND_TAGLINE}
+              </span>
+            </span>
           </Link>
 
-          {/* Center nav — visible lg+ */}
-          <div className="hidden flex-1 items-center gap-0.5 lg:flex">
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">
             {visible(primary).map((item) => renderLink(item))}
             {visibleGroups.map((group) => {
               const items = visible(group.items);
               const open = openGroup === group.label;
-              const groupActive = items.some((i) => isActive(i.href));
+              const groupActive = items.some((item) => isActive(item.href));
               const GroupIcon = group.icon;
               return (
                 <div key={group.label} className="relative">
-                  <button
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={open}
+                  <button type="button" aria-haspopup="menu" aria-expanded={open}
                     onClick={() => setOpenGroup(open ? null : group.label)}
-                    className={cn(linkBase, groupActive || open ? linkActive : linkIdle)}
-                  >
-                    <GroupIcon className="size-3.5" />
-                    {t(group.label)}
+                    className={cn("nav-link-glass whitespace-nowrap text-sm", (groupActive || open) && "is-active")}>
+                    <GroupIcon className="size-4" />
+                    <span>{t(group.label)}</span>
                     <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
                   </button>
                   {open && (
-                    <div role="menu" className="animate-in fade-in-0 slide-in-from-top-1 absolute left-0 top-full z-50 mt-2 w-56 rounded-xl border border-white/10 bg-popover p-1.5 shadow-2xl duration-150">
-                      {items.map((item) => renderLink(item, "w-full border-transparent"))}
+                    <div role="menu"
+                      className="nav-dropdown-glass animate-in fade-in-0 slide-in-from-top-1 absolute start-0 top-full z-50 mt-2 w-60 rounded-2xl p-2 shadow-xl duration-150">
+                      <div className="mb-1 px-2 py-1 text-[10px] font-bold uppercase tracking-[.16em] text-[var(--theme-text-muted)]">
+                        {t(group.label)}
+                      </div>
+                      <div className="grid gap-1">
+                        {items.map((item) => renderLink(item, "w-full justify-start"))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -199,51 +264,43 @@ export default function Navbar() {
             })}
           </div>
 
-          <div className="flex items-center gap-2">
-            <SessionBadge />
-            {/* Language switch kept — users can always change language */}
-            <div className="hidden items-center gap-2 xl:flex">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden items-center gap-2 lg:flex">
               <LanguageSwitch />
+              <CurrencySwitch />
             </div>
-            {checkPermission(settingsItem.href) && (
-              <Link
-                href={settingsItem.href}
-                onClick={closeAll}
-                title={t("nav.settings")}
-                aria-label={t("nav.settings")}
-                className={cn("hidden rounded-lg border p-2 transition-colors lg:block", isActive(settingsItem.href) ? linkActive : linkIdle)}
-              >
-                <SettingsIcon className="size-4" />
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setMobileOpen((v) => !v)}
+            <SessionBadge />
+            <button type="button" onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={mobileOpen}
-              className="rounded-lg border border-white/10 p-2 text-zinc-300 transition-colors hover:bg-white/10 xl:hidden"
-            >
+              className="btn-glass-secondary inline-flex size-10 items-center justify-center rounded-xl xl:hidden">
               {mobileOpen ? <X className="size-5" /> : <MenuIcon className="size-5" />}
             </button>
           </div>
         </div>
 
         {mobileOpen && (
-          <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 pb-4 xl:hidden">
-            {/* Language switch in the drawer too */}
-            <div className="flex items-center gap-2 border-b border-white/10 px-3 py-3">
+          <div className="border-t pb-4 pt-3 xl:hidden" style={{ borderColor: "var(--theme-border)" }}>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <LanguageSwitch />
+              <CurrencySwitch />
             </div>
-            <div className="lg:hidden">
-              <div className="grid gap-1 pt-3">{visible(primary).map((item) => renderLink(item))}</div>
-              {visibleGroups.map((group) => (
-                <div key={group.label} className="mt-3">
-                  <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{t(group.label)}</p>
-                  <div className="grid gap-1">{visible(group.items).map((item) => renderLink(item))}</div>
+            <div className="grid gap-1">
+              {visible(primary).map((item) => renderLink(item, "w-full justify-start"))}
+            </div>
+            {visibleGroups.map((group) => (
+              <section key={group.label} className="mt-4">
+                <p className="mb-1 px-2 text-[10px] font-bold uppercase tracking-[.17em] text-[var(--theme-text-muted)]">
+                  {t(group.label)}
+                </p>
+                <div className="grid gap-1">
+                  {visible(group.items).map((item) => renderLink(item, "w-full justify-start"))}
                 </div>
-              ))}
-              {checkPermission(settingsItem.href) && <div className="mt-3 grid gap-1">{renderLink(settingsItem)}</div>}
-            </div>
+              </section>
+            ))}
+            {checkPermission(settingsItem.href) && (
+              <div className="mt-3 grid gap-1">{renderLink(settingsItem, "w-full justify-start")}</div>
+            )}
           </div>
         )}
       </div>

@@ -1,0 +1,137 @@
+/* ───────────── SAVANNA EMBER — theme overrides ───────────── */
+.theme-savanna-ember {
+  --brand: #f47732;
+  --brand-soft: #f4b64b;
+  --brand-deep: #cf3028;
+
+  --surface-base: #fff6ec;
+  --surface-1: #ffe9d2;
+  --surface-2: #f5d1ad;
+  --surface-3: #e5b585;
+
+  --text-strong: #1c1310;
+  --text-1: #241713;
+  --text-2: #3a2920;
+  --text-3: #49332b;
+  --text-4: #80675b;
+  --text-5: #95837a;
+
+  --glow-a: #f4b64b;
+  --glow-b: #f47732;
+  --glow-c: #cf3028;
+
+  --chart-c1: #f47732;
+  --chart-c2: #cf3028;
+  --chart-c3: #f4b64b;
+  --chart-c4: #a85800;
+  --chart-c5: #80675b;
+
+  /* Theme aliases */
+  --theme-text-primary: #241713;
+  --theme-text-secondary: #49332b;
+  --theme-text-muted: #80675b;
+  --theme-accent: #cf3028;
+  --theme-accent-strong: #a91f20;
+  --theme-surface: rgba(255, 233, 210, 0.68);
+  --theme-border: rgba(207, 48, 40, 0.15);
+  --theme-surface-hover: rgba(244, 119, 50, 0.12);
+
+  /* ─── GLASS KIT OVERRIDES (the missing piece) ─── */
+  --surface: rgba(255, 233, 210, 0.72);
+  --surface-hover: rgba(255, 255, 255, 0.85);
+  --surface-strong: rgba(255, 246, 236, 0.92);
+  --surface-border: rgba(207, 48, 40, 0.18);
+  --surface-highlight: rgba(255, 255, 255, 0.5);
+  --glass-blur: 18px;
+}
+
+/* Cards: warm peach fill + subtle orange gradient */
+.theme-savanna-ember .bg-zinc-900 {
+  background-color: #ffe9d2;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 233, 210, 0.35));
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.theme-savanna-ember .bg-zinc-950 { background-color: transparent; }
+.theme-savanna-ember .bg-zinc-950\/95 { background-color: rgba(255, 246, 236, 0.95); }
+.theme-savanna-ember .bg-zinc-950\/50 { background-color: rgba(255, 246, 236, 0.50); }
+
+/* Borders get a warm red tint */
+.theme-savanna-ember .border-zinc-800 { border-color: rgba(207, 48, 40, 0.18); }
+.theme-savanna-ember .border-zinc-700 { border-color: rgba(207, 48, 40, 0.28); }
+
+/* text-white → ink on light surfaces */
+.theme-savanna-ember .text-white { color: var(--text-strong); }
+
+/* Buttons & badges: keep cream-white text on colored fills */
+.theme-savanna-ember .bg-emerald-500,
+.theme-savanna-ember .bg-emerald-600,
+.theme-savanna-ember .bg-emerald-700,
+.theme-savanna-ember .bg-blue-500,
+.theme-savanna-ember .bg-blue-600,
+.theme-savanna-ember .bg-red-500,
+.theme-savanna-ember .bg-red-600,
+.theme-savanna-ember .bg-amber-500,
+.theme-savanna-ember .bg-amber-600,
+.theme-savanna-ember .bg-purple-500,
+.theme-savanna-ember .bg-purple-600,
+.theme-savanna-ember .bg-green-600,
+.theme-savanna-ember .bg-green-700,
+.theme-savanna-ember .hover\:bg-emerald-700:hover,
+.theme-savanna-ember .hover\:bg-blue-700:hover,
+.theme-savanna-ember .hover\:bg-red-700:hover,
+.theme-savanna-ember .hover\:bg-amber-700:hover,
+.theme-savanna-ember .hover\:bg-green-700:hover {
+  color: #fffaf5 !important;
+}
+.theme-savanna-ember .bg-emerald-500 *,
+.theme-savanna-ember .bg-emerald-600 *,
+.theme-savanna-ember .bg-emerald-700 *,
+.theme-savanna-ember .bg-blue-500 *,
+.theme-savanna-ember .bg-blue-600 *,
+.theme-savanna-ember .bg-red-500 *,
+.theme-savanna-ember .bg-red-600 *,
+.theme-savanna-ember .bg-amber-500 *,
+.theme-savanna-ember .bg-amber-600 *,
+.theme-savanna-ember .bg-purple-500 *,
+.theme-savanna-ember .bg-purple-600 *,
+.theme-savanna-ember .bg-green-600 *,
+.theme-savanna-ember .bg-green-700 * {
+  color: inherit;
+}
+
+/* Make accent-colored text readable (emerald-400 → deep red) */
+.theme-savanna-ember .text-emerald-400,
+.theme-savanna-ember .text-emerald-500 { color: #a91f20 !important; }
+.theme-savanna-ember .text-emerald-300 { color: #cf3028 !important; }
+
+/* Soften white overlays */
+.theme-savanna-ember .bg-white\/5 { background-color: rgba(36, 23, 19, 0.03); }
+.theme-savanna-ember .bg-white\/10 { background-color: rgba(36, 23, 19, 0.05); }
+.theme-savanna-ember .hover\:bg-white\/10:hover { background-color: rgba(36, 23, 19, 0.05); }
+.theme-savanna-ember .border-white\/10 { border-color: rgba(207, 48, 40, 0.12); }
+.theme-savanna-ember .border-white\/5 { border-color: rgba(207, 48, 40, 0.08); }
+
+/* ─── Glass input fields: light backgrounds ─── */
+.theme-savanna-ember .glass-input {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(207, 48, 40, 0.2);
+  color: var(--text-strong);
+}
+.theme-savanna-ember .glass-input::placeholder { color: rgba(36, 23, 19, 0.45); }
+.theme-savanna-ember .glass-input:focus-visible {
+  border-color: rgba(207, 48, 40, 0.5);
+  box-shadow: 0 0 0 3px rgba(207, 48, 40, 0.12);
+}
+
+/* ─── Scrollbar: lighter for light theme ─── */
+.theme-savanna-ember ::-webkit-scrollbar-thumb {
+  background: rgba(207, 48, 40, 0.2);
+}
+.theme-savanna-ember ::-webkit-scrollbar-thumb:hover {
+  background: rgba(207, 48, 40, 0.35);
+}
+/* ── Repaint hardcoded white text to theme ink ── */
+.theme-savanna-ember {
+  --color-white: var(--text-strong);
+}

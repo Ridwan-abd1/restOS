@@ -1,0 +1,132 @@
+/* ───────────── LIQUID FROST — theme overrides ───────────── */
+.theme-liquid-frost {
+  --brand: #8295a9;
+  --brand-soft: #aebac4;
+  --brand-deep: #6a7b8e;
+
+  --surface-base: #dce2e7;
+  --surface-1: #eef2f6;
+  --surface-2: #d5dce2;
+  --surface-3: #c5cfd8;
+
+  --text-strong: #3f4e5b;
+  --text-1: #43515e;
+  --text-2: #536170;
+  --text-3: #667583;
+  --text-4: #84919c;
+  --text-5: #94a3b0;
+
+  --glow-a: #b5c8d8;
+  --glow-b: #9fb5c9;
+  --glow-c: #8aa3b9;
+
+  --chart-c1: #8295a9;
+  --chart-c2: #aebac4;
+  --chart-c3: #6a7b8e;
+  --chart-c4: #c68a3e;
+  --chart-c5: #667583;
+
+  /* Theme aliases */
+  --theme-text-primary: #43515e;
+  --theme-text-secondary: #667583;
+  --theme-text-muted: #84919c;
+  --theme-accent: #8295a9;
+  --theme-accent-strong: #6a7b8e;
+  --theme-surface: rgba(238, 242, 246, 0.68);
+  --theme-border: rgba(130, 149, 169, 0.22);
+  --theme-surface-hover: rgba(255, 255, 255, 0.34);
+
+  /* ─── GLASS KIT OVERRIDES (the missing piece) ─── */
+  --surface: rgba(238, 242, 246, 0.72);
+  --surface-hover: rgba(255, 255, 255, 0.85);
+  --surface-strong: rgba(220, 226, 231, 0.92);
+  --surface-border: rgba(130, 149, 169, 0.25);
+  --surface-highlight: rgba(255, 255, 255, 0.5);
+  --glass-blur: 18px;
+}
+
+/* Cards */
+.theme-liquid-frost .bg-zinc-900 {
+  background-color: rgba(238, 242, 246, 0.68);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+.theme-liquid-frost .bg-zinc-950 { background-color: transparent; }
+.theme-liquid-frost .bg-zinc-950\/95 { background-color: rgba(220, 226, 231, 0.95); }
+.theme-liquid-frost .bg-zinc-950\/50 { background-color: rgba(220, 226, 231, 0.50); }
+
+/* text-white → ink on light surfaces */
+.theme-liquid-frost .text-white { color: var(--text-strong); }
+
+/* Buttons & badges: white text on colored fills */
+.theme-liquid-frost .bg-emerald-500,
+.theme-liquid-frost .bg-emerald-600,
+.theme-liquid-frost .bg-emerald-700,
+.theme-liquid-frost .bg-blue-500,
+.theme-liquid-frost .bg-blue-600,
+.theme-liquid-frost .bg-red-500,
+.theme-liquid-frost .bg-red-600,
+.theme-liquid-frost .bg-amber-500,
+.theme-liquid-frost .bg-amber-600,
+.theme-liquid-frost .bg-purple-500,
+.theme-liquid-frost .bg-purple-600,
+.theme-liquid-frost .bg-green-600,
+.theme-liquid-frost .bg-green-700,
+.theme-liquid-frost .hover\:bg-emerald-700:hover,
+.theme-liquid-frost .hover\:bg-blue-700:hover,
+.theme-liquid-frost .hover\:bg-red-700:hover,
+.theme-liquid-frost .hover\:bg-amber-700:hover,
+.theme-liquid-frost .hover\:bg-green-700:hover {
+  color: #ffffff !important;
+}
+.theme-liquid-frost .bg-emerald-500 *,
+.theme-liquid-frost .bg-emerald-600 *,
+.theme-liquid-frost .bg-emerald-700 *,
+.theme-liquid-frost .bg-blue-500 *,
+.theme-liquid-frost .bg-blue-600 *,
+.theme-liquid-frost .bg-red-500 *,
+.theme-liquid-frost .bg-red-600 *,
+.theme-liquid-frost .bg-amber-500 *,
+.theme-liquid-frost .bg-amber-600 *,
+.theme-liquid-frost .bg-purple-500 *,
+.theme-liquid-frost .bg-purple-600 *,
+.theme-liquid-frost .bg-green-600 *,
+.theme-liquid-frost .bg-green-700 * {
+  color: inherit;
+}
+
+/* Accent text darker for readability */
+.theme-liquid-frost .text-emerald-400,
+.theme-liquid-frost .text-emerald-500 { color: #4d5f72 !important; }
+.theme-liquid-frost .text-emerald-300 { color: #6a7b8e !important; }
+
+/* Soften white overlays */
+.theme-liquid-frost .bg-white\/5 { background-color: rgba(67, 81, 94, 0.04); }
+.theme-liquid-frost .bg-white\/10 { background-color: rgba(67, 81, 94, 0.06); }
+.theme-liquid-frost .hover\:bg-white\/10:hover { background-color: rgba(67, 81, 94, 0.06); }
+.theme-liquid-frost .border-white\/10 { border-color: rgba(130, 149, 169, 0.20); }
+.theme-liquid-frost .border-white\/5 { border-color: rgba(130, 149, 169, 0.10); }
+
+/* ─── Glass input fields: light backgrounds ─── */
+.theme-liquid-frost .glass-input {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(130, 149, 169, 0.3);
+  color: var(--text-strong);
+}
+.theme-liquid-frost .glass-input::placeholder { color: rgba(67, 81, 94, 0.5); }
+.theme-liquid-frost .glass-input:focus-visible {
+  border-color: rgba(130, 149, 169, 0.6);
+  box-shadow: 0 0 0 3px rgba(130, 149, 169, 0.15);
+}
+
+/* ─── Scrollbar: lighter for light theme ─── */
+.theme-liquid-frost ::-webkit-scrollbar-thumb {
+  background: rgba(130, 149, 169, 0.3);
+}
+.theme-liquid-frost ::-webkit-scrollbar-thumb:hover {
+  background: rgba(130, 149, 169, 0.5);
+}
+/* ── Repaint hardcoded white text to theme ink ── */
+.theme-liquid-frost {
+  --color-white: var(--text-strong);
+}

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./themes/liquid-frost.css";
+@import "./themes/savanna-ember.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -52,6 +54,29 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ THEME-AWARE COLOR REMAP ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+       Every `bg-emerald-600`, `text-emerald-400`, `bg-zinc-900`, `border-zinc-800`
+       in the codebase now reads from per-theme CSS variables.
+       Override the vars on `.theme-X` to repaint every page. */
+    --color-emerald-300: var(--brand-soft);
+    --color-emerald-400: var(--brand-soft);
+    --color-emerald-500: var(--brand);
+    --color-emerald-600: var(--brand-deep);
+    --color-emerald-700: var(--brand-deep);
+    --color-emerald-800: var(--brand-deep);
+
+    --color-zinc-950: var(--surface-base);
+    --color-zinc-900: var(--surface-1);
+    --color-zinc-800: var(--surface-2);
+    --color-zinc-700: var(--surface-3);
+
+    --color-zinc-100: var(--text-strong);
+    --color-zinc-200: var(--text-1);
+    --color-zinc-300: var(--text-2);
+    --color-zinc-400: var(--text-3);
+    --color-zinc-500: var(--text-4);
+    --color-zinc-600: var(--text-5);
 }
 
 /* =====================================================================
@@ -82,6 +107,29 @@
     --surface-border: rgb(255 255 255 / 0.10);
     --surface-highlight: rgb(255 255 255 / 0.14);
     --glass-blur: 16px;
+
+    /* Theme-aware surface & text tokens (emerald defaults) */
+    --surface-base: #09090b;
+    --surface-1: #18181b;
+    --surface-2: #27272a;
+    --surface-3: #3f3f46;
+
+    --text-strong: #f4f4f5;
+    --text-1: #e4e4e7;
+    --text-2: #d4d4d8;
+    --text-3: #a1a1aa;
+    --text-4: #71717a;
+    --text-5: #52525b;
+
+    /* Theme aliases used by the unified navbar */
+    --theme-text-primary: #ffffff;
+    --theme-text-secondary: #d4d4d8;
+    --theme-text-muted: #a1a1aa;
+    --theme-accent: #34d399;
+    --theme-accent-strong: #059669;
+    --theme-surface: rgba(255, 255, 255, 0.06);
+    --theme-border: rgba(255, 255, 255, 0.10);
+    --theme-surface-hover: rgba(255, 255, 255, 0.08);
 }
 
 /* ---- shadcn variables (light values kept; the app always runs in .dark) ---- */
@@ -290,3 +338,82 @@ html[data-motion="off"] body::before { animation: none; }
     .glass-strong { background: rgb(24 24 27 / 0.95); }
   }
 }
+/* NAVBAR-KIT-START */
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Floating shell: the nav is a glass card floating above the page Ã¢â€â‚¬Ã¢â€â‚¬ */
+.navbar-shell {
+  background: var(--surface-strong);
+  border: 1px solid var(--surface-border);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--surface-highlight),
+    0 10px 34px rgb(0 0 0 / 0.28),
+    0 2px 8px rgb(0 0 0 / 0.18);
+}
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Nav links: top-level items + group trigger buttons Ã¢â€â‚¬Ã¢â€â‚¬ */
+.nav-link-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.8rem;
+  border: 1px solid transparent;
+  padding: 0.65rem 1.2rem;
+  font-weight: 500;
+  color: var(--theme-text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.nav-link-glass:hover {
+  background: var(--theme-surface-hover);
+  color: var(--theme-text-primary);
+}
+.nav-link-glass.is-active {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+  color: var(--theme-text-primary);
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
+}
+.nav-link-glass.is-active svg { color: var(--theme-accent); }
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Dropdown menu (Manage / Intelligence / System groups) Ã¢â€â‚¬Ã¢â€â‚¬ */
+.nav-dropdown-glass {
+  background: var(--surface-strong);
+  border: 1px solid var(--surface-border);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--surface-highlight),
+    0 18px 50px rgb(0 0 0 / 0.38);
+}
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Small grouped panel (currency + language switches) Ã¢â€â‚¬Ã¢â€â‚¬ */
+.glass-panel {
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+}
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Glass buttons Ã¢â€â‚¬Ã¢â€â‚¬ */
+.btn-glass-primary {
+  background: color-mix(in oklab, var(--brand) 20%, transparent);
+  border-color: color-mix(in oklab, var(--brand) 45%, transparent);
+  color: var(--brand-soft);
+}
+.btn-glass-secondary {
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+  color: var(--theme-text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.btn-glass-secondary:hover {
+  background: var(--theme-surface-hover);
+  color: var(--theme-text-primary);
+}
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬ Small screens: keep the floating card off the edges Ã¢â€â‚¬Ã¢â€â‚¬ */
+@media (max-width: 640px) {
+  .navbar-shell { width: calc(100% - 1rem); }
+}
+
+/* NAVBAR-KIT-END */
