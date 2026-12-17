@@ -196,3 +196,11 @@
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
+
+/* Explicitly theme interactive navbar descendants. */
+.navbar-shell { color: var(--theme-text-primary); }
+.navbar-shell .nav-link-glass svg { color: currentColor; }
+.navbar-shell .nav-dropdown-glass { color: var(--theme-text-primary); }
+.navbar-shell .nav-dropdown-glass a { color: var(--theme-text-secondary); }
+.navbar-shell .nav-dropdown-glass a:hover { color: var(--theme-text-primary); }
+.navbar-shell .btn-glass-secondary { color: var(--theme-btn-secondary-text); }

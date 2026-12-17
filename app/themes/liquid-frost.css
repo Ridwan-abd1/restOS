@@ -130,3 +130,35 @@
 .theme-liquid-frost {
   --color-white: var(--text-strong);
 }
+/* Glass surfaces adapt to Liquid Frost (navbar, cards, inputs) */
+.theme-liquid-frost {
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-hover: rgba(255, 255, 255, 0.78);
+  --surface-strong: rgba(238, 242, 246, 0.92);
+  --surface-border: rgba(130, 149, 169, 0.30);
+  --surface-highlight: rgba(255, 255, 255, 0.75);
+}
+.theme-liquid-frost .glass-input {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--text-strong);
+}
+.theme-liquid-frost .glass-input::placeholder { color: rgba(67, 81, 94, 0.45); }
+
+/* Semantic shadcn tokens: override .dark for Liquid Frost. */
+.dark.theme-liquid-frost {
+  --base: #dce2e7; --background: #dce2e7; --foreground: #43515e;
+  --card: rgba(255,255,255,.62); --card-foreground: #43515e;
+  --popover: rgba(238,242,246,.97); --popover-foreground: #43515e;
+  --primary: #6a7b8e; --primary-foreground: #fff;
+  --secondary: rgba(130,149,169,.13); --secondary-foreground: #43515e;
+  --muted: rgba(130,149,169,.12); --muted-foreground: #667887;
+  --accent: rgba(130,149,169,.14); --accent-foreground: #43515e;
+  --border: rgba(91,108,124,.20); --input: rgba(91,108,124,.24); --ring: #8295a9;
+  --sidebar: #e8edf1; --sidebar-foreground: #43515e; --sidebar-primary: #6a7b8e;
+  --sidebar-primary-foreground: #fff; --sidebar-accent: rgba(130,149,169,.14);
+  --sidebar-accent-foreground: #43515e; --sidebar-border: rgba(91,108,124,.18); --sidebar-ring: #8295a9;
+}
+.theme-liquid-frost :is(.text-white,.text-zinc-50,.text-zinc-100,.text-neutral-50,.text-neutral-100,.text-gray-50,.text-gray-100,.text-slate-50,.text-slate-100,.text-stone-50,.text-stone-100) { color: var(--text-strong) !important; }
+.theme-liquid-frost :is(.btn-glass-primary,.bg-emerald-500,.bg-emerald-600,.bg-emerald-700,.bg-blue-500,.bg-blue-600,.bg-red-500,.bg-red-600,.bg-amber-500,.bg-amber-600,.bg-purple-500,.bg-purple-600,.bg-green-600,.bg-green-700) { color: #fff !important; }
+.theme-liquid-frost :is(input,select,textarea) { color: var(--text-strong); }
+.theme-liquid-frost select option { color: #43515e; background: #eef2f6; }

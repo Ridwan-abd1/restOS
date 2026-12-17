@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "./themes/liquid-frost.css";
 @import "./themes/savanna-ember.css";
+@import "./themes/theme-tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -338,82 +339,9 @@ html[data-motion="off"] body::before { animation: none; }
     .glass-strong { background: rgb(24 24 27 / 0.95); }
   }
 }
-/* NAVBAR-KIT-START */
+/* Navbar appearance is defined once in themes/theme-tokens.css. */
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Floating shell: the nav is a glass card floating above the page Ã¢â€â‚¬Ã¢â€â‚¬ */
-.navbar-shell {
-  background: var(--surface-strong);
-  border: 1px solid var(--surface-border);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
-  backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 var(--surface-highlight),
-    0 10px 34px rgb(0 0 0 / 0.28),
-    0 2px 8px rgb(0 0 0 / 0.18);
-}
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Nav links: top-level items + group trigger buttons Ã¢â€â‚¬Ã¢â€â‚¬ */
-.nav-link-glass {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border-radius: 0.8rem;
-  border: 1px solid transparent;
-  padding: 0.65rem 1.2rem;
-  font-weight: 500;
-  color: var(--theme-text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease,
-    border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.nav-link-glass:hover {
-  background: var(--theme-surface-hover);
-  color: var(--theme-text-primary);
-}
-.nav-link-glass.is-active {
-  background: var(--theme-surface);
-  border-color: var(--theme-border);
-  color: var(--theme-text-primary);
-  box-shadow: inset 0 1px 0 var(--surface-highlight);
-}
-.nav-link-glass.is-active svg { color: var(--theme-accent); }
-
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Dropdown menu (Manage / Intelligence / System groups) Ã¢â€â‚¬Ã¢â€â‚¬ */
-.nav-dropdown-glass {
-  background: var(--surface-strong);
-  border: 1px solid var(--surface-border);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
-  backdrop-filter: blur(calc(var(--glass-blur) * 1.6)) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 var(--surface-highlight),
-    0 18px 50px rgb(0 0 0 / 0.38);
-}
-
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Small grouped panel (currency + language switches) Ã¢â€â‚¬Ã¢â€â‚¬ */
-.glass-panel {
-  background: var(--theme-surface);
-  border: 1px solid var(--theme-border);
-}
-
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Glass buttons Ã¢â€â‚¬Ã¢â€â‚¬ */
-.btn-glass-primary {
-  background: color-mix(in oklab, var(--brand) 20%, transparent);
-  border-color: color-mix(in oklab, var(--brand) 45%, transparent);
-  color: var(--brand-soft);
-}
-.btn-glass-secondary {
-  background: var(--theme-surface);
-  border: 1px solid var(--theme-border);
-  color: var(--theme-text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.btn-glass-secondary:hover {
-  background: var(--theme-surface-hover);
-  color: var(--theme-text-primary);
-}
-
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Small screens: keep the floating card off the edges Ã¢â€â‚¬Ã¢â€â‚¬ */
-@media (max-width: 640px) {
-  .navbar-shell { width: calc(100% - 1rem); }
-}
-
-/* NAVBAR-KIT-END */
+/* Theme-safe document canvas */
+html, body { min-height: 100%; background-color: var(--background, var(--surface-base)); }
+body { color: var(--foreground, var(--text-strong)); }

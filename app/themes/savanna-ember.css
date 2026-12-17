@@ -135,3 +135,35 @@
 .theme-savanna-ember {
   --color-white: var(--text-strong);
 }
+/* Glass surfaces adapt to Savanna Ember (navbar, cards, inputs) */
+.theme-savanna-ember {
+  --surface: rgba(255, 255, 255, 0.5);
+  --surface-hover: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 246, 236, 0.94);
+  --surface-border: rgba(207, 48, 40, 0.22);
+  --surface-highlight: rgba(255, 255, 255, 0.7);
+}
+.theme-savanna-ember .glass-input {
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--text-strong);
+}
+.theme-savanna-ember .glass-input::placeholder { color: rgba(36, 23, 19, 0.4); }
+
+/* Semantic shadcn tokens: override .dark for Savanna Ember. */
+.dark.theme-savanna-ember {
+  --base: #fff6ec; --background: #fff6ec; --foreground: #241713;
+  --card: rgba(255,249,242,.78); --card-foreground: #241713;
+  --popover: rgba(255,249,243,.98); --popover-foreground: #241713;
+  --primary: #cf3028; --primary-foreground: #fffaf5;
+  --secondary: rgba(207,48,40,.09); --secondary-foreground: #49332b;
+  --muted: rgba(111,57,35,.08); --muted-foreground: #80675b;
+  --accent: rgba(244,119,50,.13); --accent-foreground: #49332b;
+  --border: rgba(111,57,35,.17); --input: rgba(111,57,35,.22); --ring: #cf3028;
+  --sidebar: #fff0df; --sidebar-foreground: #241713; --sidebar-primary: #cf3028;
+  --sidebar-primary-foreground: #fffaf5; --sidebar-accent: rgba(244,119,50,.13);
+  --sidebar-accent-foreground: #49332b; --sidebar-border: rgba(111,57,35,.16); --sidebar-ring: #cf3028;
+}
+.theme-savanna-ember :is(.text-white,.text-zinc-50,.text-zinc-100,.text-neutral-50,.text-neutral-100,.text-gray-50,.text-gray-100,.text-slate-50,.text-slate-100,.text-stone-50,.text-stone-100) { color: var(--text-strong) !important; }
+.theme-savanna-ember :is(.btn-glass-primary,.bg-emerald-500,.bg-emerald-600,.bg-emerald-700,.bg-blue-500,.bg-blue-600,.bg-red-500,.bg-red-600,.bg-amber-500,.bg-amber-600,.bg-purple-500,.bg-purple-600,.bg-green-600,.bg-green-700) { color: #fffaf5 !important; }
+.theme-savanna-ember :is(input,select,textarea) { color: var(--text-strong); }
+.theme-savanna-ember select option { color: #241713; background: #fff6ec; }

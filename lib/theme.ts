@@ -34,6 +34,7 @@ export function getTheme(): ThemeId {
 export function applyTheme(id: ThemeId): void {
   if (typeof document === "undefined") return;
   const html = document.documentElement;
+  html.classList.add("dark"); // Keep the original Emerald base theme active by default.
   html.dataset.theme = id;
   for (const cls of THEME_CLASSES) html.classList.remove(cls);
   if (id === "liquid-frost") html.classList.add("theme-liquid-frost");
@@ -49,4 +50,4 @@ export function setTheme(id: ThemeId): void {
 
 /** Runs in <head> before React hydrates → no flash of the wrong theme. */
 export const THEME_BOOTSTRAP_SCRIPT =
-  `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}")||"${DEFAULT_THEME}";var h=document.documentElement;h.dataset.theme=t;if(t==="liquid-frost")h.classList.add("theme-liquid-frost");if(t==="savanna-ember")h.classList.add("theme-savanna-ember");}catch(e){}})();`;
+  `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}")||"${DEFAULT_THEME}";if(t!=="emerald"&&t!=="liquid-frost"&&t!=="savanna-ember")t="${DEFAULT_THEME}";var h=document.documentElement;h.classList.add("dark");h.dataset.theme=t;h.classList.remove("theme-liquid-frost","theme-savanna-ember");if(t==="liquid-frost")h.classList.add("theme-liquid-frost");if(t==="savanna-ember")h.classList.add("theme-savanna-ember");}catch(e){}})();`;

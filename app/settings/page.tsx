@@ -76,68 +76,68 @@ export default function SettingsPage() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-zinc-950 p-8 text-zinc-500 flex items-center justify-center">
+      <div className="min-h-screen bg-background p-8 text-muted-foreground flex items-center justify-center">
         {t("settings.loading")}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-8">
+    <div className="min-h-full bg-transparent text-foreground p-4 sm:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-white">{t("settings.title")}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t("settings.title")}</h1>
           <p className="text-zinc-400 mt-1">{t("settings.subtitle")}</p>
         </div>
 
         {/* Currency */}
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card text-card-foreground border-border shadow-sm">
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="w-5 h-5 text-emerald-400" />
-              <h2 className="text-lg font-bold text-white">{t("settings.currencyTitle")}</h2>
+              <DollarSign className="w-5 h-5 text-[var(--theme-accent)]" />
+              <h2 className="text-lg font-bold text-card-foreground">{t("settings.currencyTitle")}</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1.5">{t("settings.displayCurrency")}</label>
+                <label className="text-xs text-muted-foreground block mb-1.5">{t("settings.displayCurrency")}</label>
                 <select
                   value={currency.display}
                   onChange={(e) => setCurrency({ ...currency, display: e.target.value as "RWF" | "USD" })}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full bg-background text-foreground border border-input rounded-md px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="RWF">{t("settings.rwfDefault")}</option>
                   <option value="USD">{t("settings.usdDisplayOnly")}</option>
                 </select>
-                <p className="text-xs text-zinc-500 mt-1.5">{t("settings.storedInRwf")}</p>
+                <p className="text-xs text-muted-foreground mt-1.5">{t("settings.storedInRwf")}</p>
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1.5">{t("settings.exchangeRate")}</label>
+                <label className="text-xs text-muted-foreground block mb-1.5">{t("settings.exchangeRate")}</label>
                 <Input
                   type="number"
                   step="0.01"
                   value={rateInput}
                   onChange={(e) => setRateInput(e.target.value)}
-                  className="bg-zinc-950 border-zinc-800 text-white"
+                  className="bg-background border-input text-foreground placeholder:text-muted-foreground"
                   placeholder="1450"
                 />
-                <p className="text-xs text-zinc-500 mt-1.5">{t("settings.currentRate")} {exchangeRateLabel(currency)}</p>
+                <p className="text-xs text-muted-foreground mt-1.5">{t("settings.currentRate")} {exchangeRateLabel(currency)}</p>
               </div>
             </div>
-            <div className="flex justify-end pt-2 border-t border-zinc-800">
-              <Button onClick={handleSaveCurrency} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+            <div className="flex justify-end pt-2 border-t border-border">
+              <Button onClick={handleSaveCurrency} className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
                 <Save className="w-4 h-4" /> {t("settings.saveCurrency")}
               </Button>
             </div>
           </CardContent>
         </Card>
         {/* Appearance */}
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card text-card-foreground border-border shadow-sm">
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-2 mb-2">
-              <Store className="w-5 h-5 text-emerald-400" />
-              <h2 className="text-lg font-bold text-white">{t("settings.appearanceTitle")}</h2>
+              <Store className="w-5 h-5 text-[var(--theme-accent)]" />
+              <h2 className="text-lg font-bold text-card-foreground">{t("settings.appearanceTitle")}</h2>
             </div>
-            <p className="text-xs text-zinc-500">{t("settings.appearanceDesc")}</p>
+            <p className="text-xs text-muted-foreground">{t("settings.appearanceDesc")}</p>
             <div className="grid gap-3 sm:grid-cols-3">
               {themes.map((th) => {
                 const active = theme === th.id;
@@ -146,17 +146,17 @@ export default function SettingsPage() {
                 return (
                   <button key={th.id} type="button" onClick={() => setTheme(th.id)}
                     className={`flex flex-col gap-3 rounded-xl border-2 p-4 text-left transition-all ${
-                      active ? "border-emerald-500 bg-emerald-500/5" : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"
+                      active ? "border-[var(--theme-accent)] bg-[var(--theme-surface-hover)] shadow-sm" : "border-border bg-background hover:border-[var(--theme-accent)]"
                     }`}>
                     <div className="flex h-16 items-center gap-2 rounded-lg p-2" style={{ background: th.swatch.bg }}>
                       <span className="block h-6 flex-1 rounded" style={{ background: th.swatch.accent }} />
                       <span className="block h-6 flex-1 rounded" style={{ background: th.swatch.text, opacity: 0.7 }} />
                     </div>
                     <div>
-                      <p className={`text-sm font-semibold ${active ? "text-emerald-400" : "text-white"}`}>
+                      <p className={`text-sm font-semibold ${active ? "text-[var(--theme-accent-strong)]" : "text-foreground"}`}>
                         {t(nameKey)}
                       </p>
-                      <p className="mt-0.5 text-xs text-zinc-500">{t(descKey)}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{t(descKey)}</p>
                     </div>
                   </button>
                 );
@@ -166,41 +166,41 @@ export default function SettingsPage() {
         </Card>
 
         {/* Restaurant Info */}
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card text-card-foreground border-border shadow-sm">
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-2 mb-2">
-              <Store className="w-5 h-5 text-emerald-400" />
-              <h2 className="text-lg font-bold text-white">{t("settings.restaurantInfo")}</h2>
+              <Store className="w-5 h-5 text-[var(--theme-accent)]" />
+              <h2 className="text-lg font-bold text-card-foreground">{t("settings.restaurantInfo")}</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1.5">{t("settings.restaurantName")}</label>
+                <label className="text-xs text-muted-foreground block mb-1.5">{t("settings.restaurantName")}</label>
                 <Input
                   value={restaurant.name}
                   onChange={(e) => setRestaurant({ ...restaurant, name: e.target.value })}
-                  className="bg-zinc-950 border-zinc-800 text-white"
+                  className="bg-background border-input text-foreground placeholder:text-muted-foreground"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-400 block mb-1.5">{t("settings.phone")}</label>
+                <label className="text-xs text-muted-foreground block mb-1.5">{t("settings.phone")}</label>
                 <Input
                   value={restaurant.phone}
                   onChange={(e) => setRestaurant({ ...restaurant, phone: e.target.value })}
-                  className="bg-zinc-950 border-zinc-800 text-white"
+                  className="bg-background border-input text-foreground placeholder:text-muted-foreground"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="text-xs text-zinc-400 block mb-1.5">{t("settings.momoNumber")}</label>
+                <label className="text-xs text-muted-foreground block mb-1.5">{t("settings.momoNumber")}</label>
                 <Input
                   value={restaurant.momoNumber}
                   onChange={(e) => setRestaurant({ ...restaurant, momoNumber: e.target.value })}
-                  className="bg-zinc-950 border-zinc-800 text-white"
+                  className="bg-background border-input text-foreground placeholder:text-muted-foreground"
                   placeholder="078X-XXX-XXX"
                 />
               </div>
             </div>
-            <div className="flex justify-end pt-2 border-t border-zinc-800">
-              <Button onClick={handleSaveRestaurant} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
+            <div className="flex justify-end pt-2 border-t border-border">
+              <Button onClick={handleSaveRestaurant} className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
                 <Save className="w-4 h-4" /> {t("settings.saveRestaurant")}
               </Button>
             </div>
@@ -211,18 +211,18 @@ export default function SettingsPage() {
         <DeliverySettingsCard />
 
         {/* Demo Data */}
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card text-card-foreground border-border shadow-sm">
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-2 mb-2">
               <RefreshCw className="w-5 h-5 text-amber-400" />
-              <h2 className="text-lg font-bold text-white">{t("settings.demoData")}</h2>
+              <h2 className="text-lg font-bold text-card-foreground">{t("settings.demoData")}</h2>
             </div>
-            <p className="text-xs text-zinc-500">{t("settings.demoDescription")}</p>
-            <div className="flex gap-3 pt-2 border-t border-zinc-800">
+            <p className="text-xs text-muted-foreground">{t("settings.demoDescription")}</p>
+            <div className="flex flex-wrap gap-3 pt-2 border-t border-border">
               <Button onClick={generateDemoData} className="bg-amber-600 hover:bg-amber-700 text-white gap-2">
                 <RefreshCw className="w-4 h-4" /> {t("settings.loadDemo")}
               </Button>
-              <Button onClick={() => clearAllData()} variant="outline" className="border-red-500/50 text-red-400 hover:bg-red-500/10 gap-2">
+              <Button onClick={() => clearAllData()} variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 gap-2">
                 <AlertTriangle className="w-4 h-4" /> {t("settings.clearAll")}
               </Button>
             </div>
