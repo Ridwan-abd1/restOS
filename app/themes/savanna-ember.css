@@ -9,12 +9,12 @@
   --surface-2: #f5d1ad;
   --surface-3: #e5b585;
 
-  --text-strong: #1c1310;
-  --text-1: #241713;
-  --text-2: #3a2920;
-  --text-3: #49332b;
-  --text-4: #80675b;
-  --text-5: #95837a;
+  --text-strong: #593d32;
+  --text-1: #593d32;
+  --text-2: #76594c;
+  --text-3: #80675b;
+  --text-4: #92796d;
+  --text-5: #a08c81;
 
   --glow-a: #f4b64b;
   --glow-b: #f47732;
@@ -27,9 +27,9 @@
   --chart-c5: #80675b;
 
   /* Theme aliases */
-  --theme-text-primary: #241713;
-  --theme-text-secondary: #49332b;
-  --theme-text-muted: #80675b;
+  --theme-text-primary: #593d32;
+  --theme-text-secondary: #76594c;
+  --theme-text-muted: #8a7064;
   --theme-accent: #cf3028;
   --theme-accent-strong: #a91f20;
   --theme-surface: rgba(255, 233, 210, 0.68);
@@ -60,8 +60,10 @@
 .theme-savanna-ember .border-zinc-800 { border-color: rgba(207, 48, 40, 0.18); }
 .theme-savanna-ember .border-zinc-700 { border-color: rgba(207, 48, 40, 0.28); }
 
-/* text-white → ink on light surfaces */
+/* Warm glass surfaces use cocoa ink; dark overlays retain white text. */
 .theme-savanna-ember .text-white { color: var(--text-strong); }
+.theme-savanna-ember :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900).text-white,
+.theme-savanna-ember :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900) .text-white { color: #fffaf5 !important; }
 
 /* Buttons & badges: keep cream-white text on colored fills */
 .theme-savanna-ember .bg-emerald-500,
@@ -167,3 +169,7 @@
 .theme-savanna-ember :is(.btn-glass-primary,.bg-emerald-500,.bg-emerald-600,.bg-emerald-700,.bg-blue-500,.bg-blue-600,.bg-red-500,.bg-red-600,.bg-amber-500,.bg-amber-600,.bg-purple-500,.bg-purple-600,.bg-green-600,.bg-green-700) { color: #fffaf5 !important; }
 .theme-savanna-ember :is(input,select,textarea) { color: var(--text-strong); }
 .theme-savanna-ember select option { color: #241713; background: #fff6ec; }
+
+/* Keep intentional cream labels legible on genuinely dark overlays. */
+.theme-savanna-ember :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900).text-white,
+.theme-savanna-ember :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900) .text-white { color: #fffaf5 !important; }

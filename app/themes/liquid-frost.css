@@ -9,10 +9,10 @@
   --surface-2: #d5dce2;
   --surface-3: #c5cfd8;
 
-  --text-strong: #3f4e5b;
-  --text-1: #43515e;
-  --text-2: #536170;
-  --text-3: #667583;
+  --text-strong: #405365;
+  --text-1: #405365;
+  --text-2: #586b7b;
+  --text-3: #71808e;
   --text-4: #84919c;
   --text-5: #94a3b0;
 
@@ -27,9 +27,9 @@
   --chart-c5: #667583;
 
   /* Theme aliases */
-  --theme-text-primary: #43515e;
-  --theme-text-secondary: #667583;
-  --theme-text-muted: #84919c;
+  --theme-text-primary: #405365;
+  --theme-text-secondary: #687987;
+  --theme-text-muted: #82909b;
   --theme-accent: #8295a9;
   --theme-accent-strong: #6a7b8e;
   --theme-surface: rgba(238, 242, 246, 0.68);
@@ -55,8 +55,10 @@
 .theme-liquid-frost .bg-zinc-950\/95 { background-color: rgba(220, 226, 231, 0.95); }
 .theme-liquid-frost .bg-zinc-950\/50 { background-color: rgba(220, 226, 231, 0.50); }
 
-/* text-white → ink on light surfaces */
+/* Light glass surfaces use slate ink; dark overlays retain white text. */
 .theme-liquid-frost .text-white { color: var(--text-strong); }
+.theme-liquid-frost :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900).text-white,
+.theme-liquid-frost :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900) .text-white { color: #ffffff !important; }
 
 /* Buttons & badges: white text on colored fills */
 .theme-liquid-frost .bg-emerald-500,
@@ -162,3 +164,7 @@
 .theme-liquid-frost :is(.btn-glass-primary,.bg-emerald-500,.bg-emerald-600,.bg-emerald-700,.bg-blue-500,.bg-blue-600,.bg-red-500,.bg-red-600,.bg-amber-500,.bg-amber-600,.bg-purple-500,.bg-purple-600,.bg-green-600,.bg-green-700) { color: #fff !important; }
 .theme-liquid-frost :is(input,select,textarea) { color: var(--text-strong); }
 .theme-liquid-frost select option { color: #43515e; background: #eef2f6; }
+
+/* Keep intentional white labels legible on genuinely dark overlays. */
+.theme-liquid-frost :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900).text-white,
+.theme-liquid-frost :is(.bg-black,.bg-black\/80,.bg-black\/90,.bg-neutral-900,.bg-slate-900,.bg-gray-900) .text-white { color: #ffffff !important; }

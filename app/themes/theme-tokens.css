@@ -41,9 +41,9 @@
 }
 
 .theme-liquid-frost {
-  --theme-text-primary: #3f4e5b;
-  --theme-text-secondary: #536170;
-  --theme-text-muted: #84919c;
+  --theme-text-primary: #405365;
+  --theme-text-secondary: #687987;
+  --theme-text-muted: #82909b;
   --theme-accent: #8295a9;
   --theme-accent-strong: #6a7b8e;
   --theme-surface: rgba(238, 242, 246, 0.68);
@@ -77,9 +77,9 @@
 }
 
 .theme-savanna-ember {
-  --theme-text-primary: #241713;
-  --theme-text-secondary: #49332b;
-  --theme-text-muted: #80675b;
+  --theme-text-primary: #593d32;
+  --theme-text-secondary: #76594c;
+  --theme-text-muted: #8a7064;
   --theme-accent: #cf3028;
   --theme-accent-strong: #a91f20;
   --theme-surface: rgba(255, 249, 242, 0.68);
