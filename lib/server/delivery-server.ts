@@ -49,7 +49,7 @@ export const must = (
   return result.data;
 };
 
-/* ── Staff passcode: one shared secret per deployment (env), timing-safe ── */
+/* ── Staff passcode: one shared secret per deployment, timing-safe ── */
 export const staffGuard = (req: Request): Response | null => {
   const expected = process.env.STAFF_PASSCODE ?? "";
   const got = req.headers.get("x-staff-passcode") ?? "";
@@ -156,7 +156,9 @@ export const recomputeEta = async (id: string, includePrep = false): Promise<num
   const roadFactor = cfg?.road_factor || 1.3;
 
   const onTheRoad = d.status === "picked_up" && d.last_lat !== null && d.last_lng !== null;
-  const from = onTheRoad ? { lat: d.last_lat as number, lng: d.last_lng as number } : { lat: d.pickup_lat, lng: d.pickup_lng };
+  const from = onTheRoad
+    ? { lat: d.last_lat as number, lng: d.last_lng as number }
+    : { lat: d.pickup_lat, lng: d.pickup_lng };
   const dest = { lat: d.dest_lat, lng: d.dest_lng };
   const straight = !onTheRoad && d.distance_m ? d.distance_m : haversineM(from, dest);
   const roadM = straight * roadFactor;
@@ -176,7 +178,7 @@ export const recomputeEta = async (id: string, includePrep = false): Promise<num
     eta_at: etaIso,
     eta_phase: prepSec > 0 ? "prep" : "travel",
   };
-  if (!d.eta_promised_at) patch.eta_promised_at = etaIso; // the promise we make once
+  if (!d.eta_promised_at) patch.eta_promised_at = etaIso; // the promise, made once
   await sb.from("deliveries").update(patch).eq("id", id);
 
   // Every prediction is recorded so analytics can score ETA honesty later
