@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { db, fail, handle, json } from "@/lib/server/delivery-server";
 import { firstName, normalizePhone, type Delivery, type TrackView } from "@/lib/delivery-types";
 
