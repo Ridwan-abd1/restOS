@@ -49,7 +49,7 @@ export const must = (
   return result.data;
 };
 
-/* ── Staff passcode: one shared secret per deployment, timing-safe ── */
+/* Staff passcode: one shared secret per deployment, timing-safe compare. */
 export const staffGuard = (req: Request): Response | null => {
   const expected = process.env.STAFF_PASSCODE ?? "";
   const got = req.headers.get("x-staff-passcode") ?? "";
@@ -60,7 +60,7 @@ export const staffGuard = (req: Request): Response | null => {
   return ok ? null : fail("Wrong staff passcode.", 401);
 };
 
-/* ── PIN hashing (SHA-256, sync) ── */
+/* PIN hashing (SHA-256, sync). */
 export const hashPin = (pin: string, salt: string): string =>
   crypto.createHash("sha256").update(`${salt}:${pin}`).digest("hex");
 
@@ -78,7 +78,7 @@ export const pinMatches = (pin: string, salt: string, hash: string): boolean => 
 export const makePin = (): string =>
   Math.floor(1000 + Math.random() * 9000).toString();
 
-/* ── Rider tokens (HMAC-signed) ── */
+/* Rider tokens (HMAC-signed). */
 export const signRiderToken = (riderId: string): string => {
   const payload = `${riderId}.${Date.now()}`;
   const sig = crypto.createHmac("sha256", RIDER_SECRET).update(payload).digest("hex").slice(0, 32);
@@ -95,7 +95,7 @@ export const riderIdFrom = (req: Request): string | null => {
   return expect === sig ? id : null;
 };
 
-/* ── Login rate limiting (in-memory; resets on cold start) ── */
+/* Login rate limiting (in-memory; resets on cold start). */
 const attempts = new Map<string, { n: number; until: number }>();
 
 export const loginLocked = (phone: string): boolean => {
@@ -114,7 +114,7 @@ export const loginResult = (phone: string, ok: boolean): void => {
   attempts.set(phone, a);
 };
 
-/* ── Status transitions with honest timestamps ── */
+/* Status transitions with honest timestamps. */
 export const applyStatus = async (id: string, status: unknown) => {
   const s = String(status);
   const patch: Record<string, unknown> = { status: s };
@@ -131,7 +131,7 @@ export const applyStatus = async (id: string, status: unknown) => {
   return db().from("deliveries").update(patch).eq("id", id);
 };
 
-/* ── The ETA engine: road-factor distance + prep phase + sim speedup ── */
+/* The ETA engine: road-factor distance + prep phase + sim speedup. */
 export const recomputeEta = async (id: string, includePrep = false): Promise<number> => {
   const sb = db();
   const d = (await sb
@@ -178,10 +178,9 @@ export const recomputeEta = async (id: string, includePrep = false): Promise<num
     eta_at: etaIso,
     eta_phase: prepSec > 0 ? "prep" : "travel",
   };
-  if (!d.eta_promised_at) patch.eta_promised_at = etaIso; // the promise, made once
+  if (!d.eta_promised_at) patch.eta_promised_at = etaIso;
   await sb.from("deliveries").update(patch).eq("id", id);
 
-  // Every prediction is recorded so analytics can score ETA honesty later
   await sb.from("eta_snapshots").insert({
     delivery_id: id,
     computed_at: new Date(now).toISOString(),
