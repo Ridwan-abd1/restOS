@@ -1,7 +1,6 @@
 "use client";
-
 import { useEffect, useRef } from "react";
-import { DEFAULT_RESTAURANT, type LiveView, type RiderMe } from "./delivery-types";
+import { DEFAULT_RESTAURANT, type LiveView, type RiderDelivery, type RiderMe } from "./delivery-types";
 import type { Analytics } from "./delivery-analytics";
 import { scopedKey } from "./branches/store";
 
@@ -89,6 +88,15 @@ export const riderApi = {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     }),
+  /* Magic-link mode: the secret track_token is the only credential. */
+  magic: <T = { ok: true }>(trackToken: string, body: Record<string, unknown>) =>
+    call<T>("/api/rider", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-delivery-token": trackToken },
+      body: JSON.stringify(body),
+    }),
+  magicView: (trackToken: string) =>
+    riderApi.magic<{ delivery: RiderDelivery }>(trackToken, { action: "magic_view" }),
 };
 
 /* ---------------- customer ---------------- */
@@ -129,7 +137,6 @@ export function usePolling(fn: () => void | Promise<void>, ms: number, enabled =
   useEffect(() => {
     latest.current = fn;
   });
-
   useEffect(() => {
     if (!enabled) return;
     const run = () => {

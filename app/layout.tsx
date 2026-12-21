@@ -6,6 +6,7 @@ import AccessGuard from "@/components/access-guard";
 import { DeliveryAlert } from "@/components/delivery-alert";
 import { I18nProvider } from "@/lib/i18n/use-i18n";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
+import Script from "next/script";
 
 export const metadata: Metadata = {
   title: {
@@ -25,7 +26,9 @@ export default function RootLayout({
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
         {/* Theme bootstrap: applies class on <html> before paint → no FOUC */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        <Script id="theme-bootstrap" strategy="beforeInteractive">
+          {THEME_BOOTSTRAP_SCRIPT}
+        </Script>
       </head>
       <body className="min-h-screen flex flex-col font-sans antialiased">
         <I18nProvider>

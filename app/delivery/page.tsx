@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import {
-  BatteryCharging, BatteryLow, BatteryMedium, Check, Clock, Copy, ExternalLink, MapPin, MessageCircle, Plus, Truck,
+  BatteryCharging, BatteryLow, BatteryMedium, Bike, Check, Clock, Copy, ExternalLink, MapPin, MessageCircle, Plus, Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -99,7 +99,7 @@ function BatteryPill({ pct, charging }: { pct: number | null; charging: boolean 
 const selectCls = "glass-input h-8 rounded-lg px-2 text-sm [&>option]:bg-popover [&>option]:text-foreground";
 
 function DeliveryCard({
-  d, rider, riders, now, busy, onAssign, onReady, onCancel, onDeliver, onCopy,
+  d, rider, riders, now, busy, onAssign, onReady, onCancel, onDeliver, onCopy, onCopyRider,
 }: {
   d: Delivery;
   rider?: Rider;
@@ -111,9 +111,10 @@ function DeliveryCard({
   onCancel: () => void;
   onDeliver: () => void;
   onCopy: () => void;
+  onCopyRider: () => void;   // ← ADD THIS LINE
 }) {
   const { money } = useCurrency();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const eta = minutesFrom(d.eta_at, now);
   const seen = lastSeenS(d, now);
 
@@ -203,6 +204,12 @@ function DeliveryCard({
         <Button size="sm" variant="ghost" onClick={onCopy} className="gap-1">
           <Copy className="size-3.5" /> {t("delivery.link")}
         </Button>
+        {(d.status === "assigned" || d.status === "picked_up") && (
+          <Button size="sm" variant="ghost" onClick={onCopyRider} className="gap-1">
+            <Bike className="size-3.5" /> {locale === "ar" ? "رابط السائق" : "Rider link"}
+          </Button>
+        )}
+        
         <a href={`/track/${d.track_token}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-white">
           <ExternalLink className="size-3.5" /> {t("delivery.open")}
         </a>
@@ -288,7 +295,7 @@ function DeliveryBody() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [anError, setAnError] = useState<string | null>(null);
   const [anBusy, setAnBusy] = useState(false);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const refresh = useCallback(async () => {
     try {
@@ -348,7 +355,15 @@ function DeliveryBody() {
       setNotice(url);
     }
   };
-
+  const copyRiderLink = async (id: string, token: string) => {
+    const url = `${location.origin}/driver/${id}?t=${token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice(locale === "ar" ? "تم نسخ رابط السائق — أرسله للسائق الآن" : "Rider link copied — send it to the rider now");
+    } catch {
+      setNotice(url);
+    }
+  };
   const savePass = () => {
     localStorage.setItem(STAFF_KEY, pass);
     setNeedPass(false);
@@ -410,6 +425,7 @@ function DeliveryBody() {
               act(d.id, { action: "set_status", delivery_id: d.id, status: "delivered" })
             }
             onCopy={() => copyLink(d.track_token)}
+            onCopyRider={() => copyRiderLink(d.id, d.track_token)}
           />
         ))}
       </div>
